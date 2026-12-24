@@ -14,7 +14,7 @@ The code of server version 0.4.
 The multiplayer mod uses the same files, so they also contain code that only the mod needs. Those parts are left out when `LOTL_SERVER` is set. The mod itself can't be built from this folder.
 
 ## Build it
-You need Python. These commands work on Windows and Linux. Run them in this folder:
+You need Python. Run these commands in this folder. They were tested on Linux and should work the same on Windows:
 
 ```
 python -m pip install ziglang==0.17.1
