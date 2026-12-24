@@ -1,8 +1,24 @@
 # Patch notes
 
-Newest version first. Every build is kept in the [builds](builds) folder.
+Newest version first. Server builds are kept in the [builds](builds) folder and mod builds in the [mod](mod) folder.
 
-## 0.4 (24 December 2026)
+## Mod 0.4.1 (24 December 2026)
+
+Test build. First mod version in this repository.
+
+**Works with:** server 0.4, UE4SS v4.0.0, and players who have mod 0.4.
+
+### Fixed
+- The game crashed at the main menu with UE4SS v4.0.0. UE4SS picked the wrong function in the game to hook. The mod now comes with a small file that points it to the right one. This fix hasn't been confirmed in the real game yet.
+- With UE4SS v4.0.0, Ctrl+F8 (load your saved inventory) would have emptied your slots without putting the items back.
+- If some saved items can't be put back, your saved copy on the server now stays as it was.
+
+### Files
+| File | SHA-256 |
+| --- | --- |
+| [LOTLMultiplayer-0.4.1.zip](mod/0.4.1/LOTLMultiplayer-0.4.1.zip) | `8f667d876fb52e4e3a84cd644296b9be4017074a1fcaf7473badacd70be8ab82` |
+
+## Server 0.4 (24 December 2026)
 
 First version of the stand-alone server. Test build.
 
