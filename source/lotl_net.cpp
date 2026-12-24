@@ -217,9 +217,9 @@ static bool parse_code(const std::string &in, Addr &a, uint64_t &secret) {
 #else
 #define HOSTWORD "The host"
 #endif
-enum Kind : uint8_t { HELLO = 1, WELCOME, REJECT, GMSG, PEER, BYE, PING, PONG, VOX, SIMK };
+enum Kind : uint8_t { HELLO = 1, WELCOME, REJECT, GMSG, PEER, BYE, PING, PONG, VOX, SIMK, WORLD };
 struct Peer { int id; std::string name; double seen; bool up; uint32_t build = 0; bool same = false; std::deque<std::string> vq; size_t vqb = 0; uint32_t ack = 0; double tok = 0; uint8_t cover[50] = {0}, lead[50] = {0}; bool leads = false; std::vector<bool> sentRegion = std::vector<bool>(400, false); };
-enum Role { NONE, HOST, JOINING, GUEST };
+enum Role { NONE, HOST, JOINING, GUEST, FETCH };      // FETCH: getting the world from the server, not playing yet
 
 static Transport *T, *steamT; static Role role = NONE; static uint32_t build_id(); static uint64_t secret; static Addr hostAddr;
 static std::map<Addr, Peer> peers;             // host: guests by address. guest: only the host
@@ -247,11 +247,16 @@ static bool on_vox(Addr from, const std::string &body);
 static bool on_sim(Addr from, const std::string &body); static void srv_guest_reset(bool);
 static uint32_t get32(const std::string &s, size_t o) { return get16(s, o) << 16 | get16(s, o + 2); }
 static void drop_link();
+#ifdef LOTL_SERVER
+static void wc_packet(Addr from, const std::string &body); static void wc_reset() {} static std::string wc_joined() { return ""; }
+#else
+static void wc_client(const std::string &body); static void wc_reset(); static std::string wc_joined(); static void wc_quit(const std::string &why);
+#endif
 static void end_session(const std::string &why) {
     for (auto &p : peers) { T->send(p.first, pk(BYE), true); }
     if (role == JOINING) T->close(hostAddr);
     if (T) { T->accepting(false); T->allow(0); }
-    peers.clear(); wq.clear(); role = NONE; srv_guest_reset(false); drop_link(); if (!why.empty()) game("ended\t" + why);
+    wc_reset(); peers.clear(); wq.clear(); role = NONE; srv_guest_reset(false); drop_link(); if (!why.empty()) game("ended\t" + why);
 }
 static void drop(Addr a, const std::string &why) {
     auto it = peers.find(a); if (it == peers.end()) return; Peer p = it->second; peers.erase(it); T->close(a);
@@ -259,7 +264,7 @@ static void drop(Addr a, const std::string &why) {
         std::string m = pk(PEER); m += (char)p.id; m += (char)0; m += p.name;
         for (auto &q : peers) T->send(q.first, m, true);
         game("peer\t" + std::to_string(p.id) + "\tdown\t" + p.name);
-    } else { role = NONE; wq.clear(); srv_guest_reset(false); T->allow(0); game("ended\t" + why); }
+    } else { wc_reset(); role = NONE; wq.clear(); srv_guest_reset(false); T->allow(0); game("ended\t" + why); }
 }
 static bool on_server();
 #ifdef LOTL_SERVER
@@ -296,6 +301,9 @@ static void on_packet(const Packet &p) {
             }
             return;
         }
+#ifdef LOTL_SERVER
+        if (k == WORLD) { if (it != peers.end()) it->second.seen = t; wc_packet(p.from, d.substr(1)); return; }      // the password was checked when they connected
+#endif
         if (it == peers.end()) return;          // not authenticated
         it->second.seen = t;
         if (k == GMSG && d.size() >= 3) {         // [GMSG][target 255=all][flags][payload]; the sender id is set here, never trusted
@@ -309,13 +317,17 @@ static void on_packet(const Packet &p) {
         else if (k == BYE) drop(p.from, "left");
         return;
     }
+#if defined(_WIN32) && !defined(LOTL_SERVER)
+    if (role == FETCH && k == REJECT) { wc_quit(clean(d.substr(1), 120)); return; }
+    if (role != NONE && k == WORLD && p.from == hostAddr && on_server()) { if (it != peers.end()) it->second.seen = t; wc_client(d.substr(1)); return; }
+#endif
     if ((role == JOINING || role == GUEST) && p.from == hostAddr) {
         if (role == JOINING) {
             if (k == REJECT) { std::string w = clean(d.substr(1), 120); role = NONE; T->allow(0); game("ended\t" + w); return; }
             if (k == WELCOME && d.size() >= 6) { role = GUEST; myId = (uint8_t)d[1]; std::string n = clean(d.substr(6), 32);
                 Peer q; q.id = 0; q.name = n; q.seen = t; q.up = true; q.build = get32(d, 2); peers[hostAddr] = q;
                 if (q.build != build_id()) game("log\tYou and the host have different versions of the game, so digging and building will not be shared");
-                srv_guest_reset(on_server()); game("joined\t" + std::to_string(myId) + "\t" + n + (on_server() ? "\tserver" : "")); game("peer\t0\tup\t" + n + "\t" + std::to_string(hostAddr)); }
+                srv_guest_reset(on_server()); game("joined\t" + std::to_string(myId) + "\t" + n + (on_server() ? "\tserver\t" + wc_joined() : "")); game("peer\t0\tup\t" + n + "\t" + std::to_string(hostAddr)); }
             return;
         }
         it->second.seen = t;
@@ -421,7 +433,7 @@ static void start_world() {                    // hooks go in only once they are
 #ifdef _WIN32
     FILE *f = fopen((dir + "waiting_" + std::to_string(worldSeedNow) + ".bin").c_str(), "rb"); if (f) { waiting = true; fclose(f); }
 #endif
-    if (role == NONE && !waiting) return;
+    if ((role == NONE || role == FETCH) && !waiting) return;
     worldStarted = true; ws_world(worldAddr, worldSeedNow);
 }
 #endif
@@ -475,10 +487,11 @@ static bool ensure() { if (!steamT) steamT = make_transport(); std::string e; if
 static TcpClient tcpT; static bool on_server() { return T == &tcpT; } static void drop_link() { if (T == &tcpT) tcpT.close(1); }
 static std::string player_name() { std::string e; if (!steamT) steamT = make_transport(); return steamT->start(e) ? steamT->name() : "Player"; }
 static std::string file_text(const std::string &f, size_t max) { std::string o; FILE *h = fopen((dir + f).c_str(), "rb"); if (!h) return o; o.resize(max); o.resize(fread(&o[0], 1, max, h)); fclose(h); return o; }
+#include "worldcopy.inc"
 static void join_server(const std::string &link) {
     std::string h, p, w; if (!parse_server(link, h, p, w)) return; if (role != NONE) end_session("");
     std::string key = file_text("player_key.bin", 16); if (key.size() != 16) { key = random_bytes(16); FILE *f = fopen((dir + "player_key.bin").c_str(), "wb"); if (f) { fwrite(key.data(), 1, 16, f); fclose(f); } }
-    tcpT.host = h; tcpT.port = p; tcpT.pw = w; tcpT.key = key; tcpT.me = clean(player_name(), 32); T = &tcpT; tcpT.open(); hostAddr = 1; secret = 0; role = JOINING; joinStart = now(); lastHello = 0; game("joining");
+    tcpT.host = h; tcpT.port = p; tcpT.pw = w; tcpT.key = key; tcpT.me = clean(player_name(), 32); T = &tcpT; tcpT.open(); hostAddr = 1; secret = 0; role = JOINING; joinStart = now(); lastHello = 0; wcAsk = 0; game("joining");
     std::string full = "lotl://" + (h.find(':') == std::string::npos ? h : "[" + h + "]") + ":" + p + "/" + w; FILE *f = fopen((dir + "SERVER.txt").c_str(), "wb"); if (f) { fputs(full.c_str(), f); fclose(f); }
 }
 static void on_command(const std::string &l) {
@@ -497,12 +510,19 @@ static void on_command(const std::string &l) {
         if (!parse_code(r, h, s)) { game("ended\tNo join code found. Copy the code your host sent you, then press the join key again"); return; }
         if (h == T->self()) { game("ended\tThat is your own join code"); return; }
         if (role != NONE) end_session(""); hostAddr = h; secret = s; role = JOINING; joinStart = now(); lastHello = 0; T->allow(h); game("joining");
-    } else if (c == "leave") { if (role != NONE) end_session("You left the session"); }
+    } else if (c == "leave") { if (role != NONE) end_session(role == FETCH ? "Download stopped. Press F8 to continue it later" : "You left the session"); }
+    else if (c == "rejoin") join_server(file_text("SERVER.txt", 300));
+    else if (c == "played") wc_played();        // the downloaded world has been played in: from now on the inventory in it is this player's own
+    else if (c == "show") show(r);
+#ifdef _WIN32
+    else if (c == "copy") { if (role == GUEST && up.st == 1) { if (wc_folder_ok(r) && job.st == 0) { up.folder = r; up_pack(); } else up_cannot("its name cannot be used"); } }
+    else if (c == "nocopy") { if (role == GUEST && up.st == 1) up_cannot(clean(r, 80)); }
+#endif
     else if (c == "watch") {                   // watch \t world address \t x \t y \t z (voxel coordinates)
         unsigned long long a; int x, y, z; if (sscanf(r.c_str(), "%llu\t%d\t%d\t%d", &a, &x, &y, &z) != 4) return;
         W = Watch(); W.on = true; W.world = a; W.c[0] = x; W.c[1] = y; W.c[2] = z; W.t0 = now(); wlog("==== recording started"); watch_step(true); if (W.on) game("watching");
     } else if (c == "world") {                   // world \t address (0 = none) \t seed
-        unsigned long long a; long long sd; if (sscanf(r.c_str(), "%llu\t%lld", &a, &sd) != 2) return;
+        unsigned long long a; long long sd; if (sscanf(r.c_str(), "%llu\t%lld", &a, &sd) != 2) return; { size_t q = r.find('\t'); q = q == std::string::npos ? q : r.find('\t', q + 1); worldName = q == std::string::npos ? "" : r.substr(q + 1); }
         if (worldStarted) ws_world(0, 0);
         worldStarted = false; worldAddr = a; worldSeedNow = sd;
     } else if (c == "same") { int id, on; if (sscanf(r.c_str(), "%d\t%d", &id, &on) == 2) set_same(id, on != 0); }
@@ -525,15 +545,20 @@ static void on_command(const std::string &l) {
 }
 #endif
 static void step() {
-    double t = now(); if (!T || role == NONE) return;
+    double t = now();
+#ifndef LOTL_SERVER
+    if (T == &tcpT) up_step(t);
+#endif
+    if (!T || role == NONE) return;
     std::vector<Packet> in; T->recv(in); for (auto &p : in) { if (role == NONE) break; on_packet(p); }
 #ifndef LOTL_SERVER
+    if (role == FETCH) { wc_fetch_step(t); return; }
     if (T == &tcpT) { std::string e = tcpT.trouble(); if (!e.empty()) { bool was = role == JOINING; end_session(""); tcpT.close(1); game("ended\t" + (was && tcpT.trouble().empty() && e[0] == 'L' ? std::string("The server closed the connection") : e)); return; } }
 #endif
 #ifndef LOTL_SERVER
     if (role == JOINING) {
         if (t - joinStart > 20) { end_session("Could not reach the host. Check that they are still hosting"); return; }
-        if (t - lastHello > HELLO_S) { lastHello = t; std::string h = pk(HELLO); put16(h, PROTO); for (int i = 0; i < 6; i++) h += (char)(secret >> (40 - 8 * i)); put32(h, build_id()); h += clean(T->name(), 32); T->send(hostAddr, h, true); }
+        if (wc_join_step(t) && role == JOINING && t - lastHello > HELLO_S) { lastHello = t; std::string h = pk(HELLO); put16(h, PROTO); for (int i = 0; i < 6; i++) h += (char)(secret >> (40 - 8 * i)); put32(h, build_id()); h += clean(T->name(), 32); T->send(hostAddr, h, true); }
     }
 #endif
     if ((role == GUEST || role == HOST) && t - lastPing > PING_S) { lastPing = t; for (auto &p : peers) T->send(p.first, pk(PING), false); }

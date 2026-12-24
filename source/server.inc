@@ -11,7 +11,7 @@
 #include <mmsystem.h>
 #include <set>
 #include <functional>
-static const char SERVER_VERSION[] = "0.4"; static const uint32_t KNOWN_BUILD = 0x5b269fa9;       // the game build the addresses below belong to
+static const char SERVER_VERSION[] = "0.5"; static const uint32_t KNOWN_BUILD = 0x5b269fa9;       // the game build the addresses below belong to
 static void say(const std::string &l) { time_t t = time(nullptr); char b[32]; strftime(b, sizeof b, "%H:%M:%S ", localtime(&t)); printf("%s%s\n", b, l.c_str()); fflush(stdout); strftime(b, sizeof b, "%Y-%m-%d %H:%M:%S ", localtime(&t)); FILE *f = fopen((dir + "server_log.txt").c_str(), "ab"); if (f) { fprintf(f, "%s%s\r\n", b, l.c_str()); fclose(f); } }
 static std::string hex(const std::string &s) { std::string o; char b[3]; for (unsigned char c : s) { snprintf(b, 3, "%02x", c); o += b; } return o; }
 static std::string slurp(const std::string &p, size_t max = 512u << 20) { std::string o; FILE *f = fopen(p.c_str(), "rb"); if (!f) return o; char b[65536]; size_t n; while ((n = fread(b, 1, sizeof b, f)) > 0 && o.size() < max) o.append(b, n); fclose(f); return o; }
@@ -72,6 +72,8 @@ static void gmsg(int id, const std::string &b, bool rel = true) { std::string f 
 static std::string inv_file(int id) { return dir + "inventories/" + std::to_string(seed) + "_" + hex(sha256(pls[id].key)).substr(0, 16) + ".txt"; }
 static bool inv_ok(const std::string &s) { if (s.size() > 60000) return false; for (char c : s) if (!((c >= '0' && c <= '9') || c == ',' || c == ';' || c == ':' || c == '-')) return false; return true; }
 
+#include "worldcopy.inc"
+
 // ---------------------------------------------------------------- everything that was ever changed in the world
 struct Ed { std::vector<uint16_t> all; std::unordered_map<uint16_t, uint16_t> few; void set(int i, uint16_t v) { if (all.empty()) { few[(uint16_t)i] = v; if (few.size() > 3000) { all.assign(32768, 0xffff); for (auto &q : few) all[q.first] = q.second; std::unordered_map<uint16_t, uint16_t>().swap(few); } } else all[i] = v; }
     void grid(std::vector<uint16_t> &g) const { if (!all.empty()) { g = all; return; } g.assign(32768, 0xffff); for (auto &q : few) g[q.first] = q.second; } };      // value: type << 8 | id, 0xffff: never changed
@@ -125,7 +127,7 @@ static void on_line(const std::string &l) {
     if (a[0] == "W" && a.size() > 1) {
         char *e; long long s = strtoll(a[1].c_str(), &e, 10); if (e == a[1].c_str() || s < INT32_MIN || s > INT32_MAX) return; if (!haveSeed) { haveSeed = true; seed = s; metaDirty = true; say("this server now belongs to " + q.name + "'s world (seed " + std::to_string(s) + ")"); }
         bool on = s == seed, was = pr->same; if (on != was) { set_same(id, on); if (on) { gmsg(id, "W|" + std::to_string(seed)); if (tod >= 0) gmsg(id, "T|" + std::to_string(tod)); if (!keeper) { keeper = id; todSet = now(); } eng_welcome(*pr); } }
-        if (on != was || !q.told) { q.told = true; gmsg(id, "W|" + std::to_string(seed)); say(q.name + (on ? " is in the server's world" : " is in a DIFFERENT world (seed " + std::to_string(s) + ", the server has " + std::to_string(seed) + "). They need a copy of the server's world")); } return;
+        if (on != was || !q.told) { q.told = true; gmsg(id, "W|" + std::to_string(seed)); say(q.name + (on ? " is in the server's world" : " is in a DIFFERENT world (seed " + std::to_string(s) + ", the server has " + std::to_string(seed) + "). In the main menu, F8 gets them the server's world")); } return;
     }
     if (!pr->same) return;
     if (a[0] == "T" && a.size() > 1 && id == keeper) { double v = atof(a[1].c_str()); if (!(v >= 0 && v <= 10000)) return; if (tod >= 0 && now() - todSet < 6 && fabs(v - tod) > 10) return; tod = v; for (auto &o : pls) if (o.first != id) gmsg(o.first, "T|" + a[1], false); return; }       // the first player's clock is everyone's clock
@@ -154,33 +156,33 @@ static BOOL WINAPI on_ctrl(DWORD) { stopping = true; for (int i = 0; i < 90 && !
 static std::string link(const std::string &h) { return "lotl://" + h + ":" + std::to_string(C.port) + "/" + C.password; }
 static void show(const std::string &l) { printf("%s\n", l.c_str()); fflush(stdout); }       // links hold the password, so they stay out of the log
 static void show_links() {
-    std::string t = link("127.0.0.1"), o = "Join links. A player copies one, loads their copy of the world and presses F8.\r\n\r\nOn this PC:\r\n  " + t + "\r\n\r\nIn your home network:\r\n"; show("on this PC:            " + t);
+    std::string t = link("127.0.0.1"), o = "Join links. A player copies one and presses F8 in the game's main menu.\r\n\r\nOn this PC:\r\n  " + t + "\r\n\r\nIn your home network:\r\n"; show("on this PC:            " + t);
     std::vector<uint8_t> b(64 * 1024); ULONG n = (ULONG)b.size(); auto *a = (IP_ADAPTER_ADDRESSES *)b.data(); if (GetAdaptersAddresses(AF_INET, GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER, nullptr, a, &n) == 0) for (; a; a = a->Next) if (a->OperStatus == IfOperStatusUp) for (auto *u = a->FirstUnicastAddress; u; u = u->Next) { char ip[64]; if (getnameinfo(u->Address.lpSockaddr, u->Address.iSockaddrLength, ip, sizeof ip, nullptr, 0, NI_NUMERICHOST) || !strncmp(ip, "127.", 4) || !strncmp(ip, "169.254.", 8)) continue; t = link(ip); show("in your home network:  " + t); o += "  " + t + "\r\n"; }
     t = link("YOUR-PUBLIC-ADDRESS"); show("over the internet:     " + t + "   (forward TCP port " + std::to_string(C.port) + " to this PC)"); store(dir + "JOIN_LINKS.txt", o + "\r\nOver the internet (forward TCP port " + std::to_string(C.port) + " on your router to this PC, and put your public address in the link):\r\n  " + t + "\r\n", false);
 }
 static void console(std::string l) {
     while (!l.empty() && (l.back() == '\r' || l.back() == '\n' || l.back() == ' ')) l.pop_back(); size_t s = l.find(' '); std::string c = l.substr(0, s), r = s == std::string::npos ? "" : l.substr(s + 1); if (c.empty()) return;
-    if (c == "stop" || c == "quit" || c == "exit") stopping = true; else if (c == "save") { save_all(); say("saved"); } else if (c == "links") show_links();
+    if (c == "stop" || c == "quit" || c == "exit") stopping = true; else if (c == "save") { save_all(); say("saved"); } else if (c == "links") show_links(); else if (c == "newcopy") cp_renew();
     else if (c == "say") { gmsg(0, "C|" + clean(r, 200)); say("[server] " + r); }
     else if (c == "kick") { int id = atoi(r.c_str()); for (auto &q : peers) if (q.second.id == id) { T->send(q.first, pk(BYE), true); drop(q.first, ""); break; } }
-    else if (c == "players" || c == "status") { say(std::to_string(peers.size()) + " of " + std::to_string(C.players) + " players, " + std::to_string(eds.size()) + " changed blocks, " + eng_status()); for (auto &q : pls) { char b[200]; Peer *p = peer_by(q.first); snprintf(b, sizeof b, "  %d  %s  %s  at %.0f, %.0f, %.0f", q.first, q.second.name.c_str(), p && p->same ? "in the world" : "not in this world", q.second.x, q.second.y, q.second.z); say(b); } }
+    else if (c == "players" || c == "status") { say(std::to_string(peers.size()) + " of " + std::to_string(C.players) + " players, " + std::to_string(eds.size()) + " changed blocks, " + eng_status()); say(cp_status()); for (auto &q : pls) { char b[200]; Peer *p = peer_by(q.first); snprintf(b, sizeof b, "  %d  %s  %s  at %.0f, %.0f, %.0f", q.first, q.second.name.c_str(), p && p->same ? "in the world" : "not in this world", q.second.x, q.second.y, q.second.z); say(b); } }
 #ifdef LOTL_TEST
     else if (c == "hash") { say("hash " + eng_hash(r)); } else if (c == "crash") eng_crash_test(); else if (c == "mem") say(eng_mem());
 #endif
-    else say("commands: players, say <text>, kick <number>, save, links, stop");
+    else say("commands: players, say <text>, kick <number>, save, links, newcopy, stop");
 }
 int main() {
     { char b[MAX_PATH * 2]; GetModuleFileNameA(nullptr, b, sizeof b); dir = b; dir = dir.substr(0, dir.find_last_of("\\/") + 1); } SetConsoleTitleA("Lay of the Land server"); setvbuf(stdout, nullptr, _IONBF, 0);
     say(std::string("Lay of the Land dedicated server ") + SERVER_VERSION); CreateDirectoryA((dir + "world").c_str(), nullptr); CreateDirectoryA((dir + "inventories").c_str(), nullptr); settings(); T = &net; std::string err;
     if (!net.start(err)) { say(err); say("press Enter to close"); getchar(); return 1; }
-    meta_load(); ed_load(); if (haveSeed) say("world loaded: seed " + std::to_string(seed) + ", " + std::to_string(eds.size()) + " changed blocks"); else say("new server: the first player to join decides which world this is"); eng_find(); show_links();
+    meta_load(); ed_load(); if (haveSeed) cp_load(); if (haveSeed) say("world loaded: seed " + std::to_string(seed) + ", " + std::to_string(eds.size()) + " changed blocks, " + cp_status()); else say("new server: the first player to join decides which world this is"); eng_find(); show_links();
     role = HOST; secret = 0; nextId = 1; savedAt = now(); SetConsoleCtrlHandler(on_ctrl, TRUE); SetUnhandledExceptionFilter(last_words); timeBeginPeriod(1);
     std::thread([] { char b[1024]; while (fgets(b, sizeof b, stdin)) { std::lock_guard<std::mutex> g(conMx); conIn.push_back(b); } }).detach(); say("ready. Type help for commands");
     while (!stopping) {
         { std::vector<std::string> c; { std::lock_guard<std::mutex> g(conMx); c.swap(conIn); } for (auto &l : c) console(l); }
         step(); { std::vector<std::string> l; l.swap(toGame); for (auto &x : l) on_line(x); }
         { static double at_ = 0; if (now() - at_ > 2) { at_ = now(); if (haveSeed) gmsg(0, "W|" + std::to_string(seed)); } }
-        lead_step(); eng_tick(); srv_flush(); eng_send();
+        lead_step(); wc_step(); eng_tick(); srv_flush(); eng_send();
         for (auto &q : peers) { Peer &p = q.second; int n = 0; while (!p.vq.empty() && n++ < 200 && T->send(q.first, p.vq.front(), true)) { p.vqb -= p.vq.front().size(); p.vq.pop_front(); } }
         if (metaDirty) meta_save(); if (now() - savedAt > C.save) save_all(); Sleep(3);
     }

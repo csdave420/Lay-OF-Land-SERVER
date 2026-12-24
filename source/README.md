@@ -1,6 +1,6 @@
 # Server source code
 
-The code of server version 0.4.
+The code of server version 0.5.
 
 | File | What it does |
 | --- | --- |
@@ -9,6 +9,7 @@ The code of server version 0.4.
 | `engine.inc` | Runs water, sand and fire using the game's exe, which it only reads. |
 | `sim.inc` | Sends water, sand and fire to the players. |
 | `world.inc` | Digging, building and falling structures. |
+| `worldcopy.inc` | Takes in a copy of the world, keeps it and sends it to new players. |
 | `tcp.inc` | The network connection and the password check. |
 
 The multiplayer mod uses the same files, so they also contain code that only the mod needs. Those parts are left out when `LOTL_SERVER` is set. The mod itself can't be built from this folder.
@@ -21,6 +22,6 @@ python -m pip install ziglang==0.17.1
 python -m ziglang c++ -target x86_64-windows-gnu -std=c++17 -O2 -s -DLOTL_SERVER -o LOTLServer.exe lotl_net.cpp -lws2_32 -liphlpapi -lwinmm -ladvapi32
 ```
 
-With this version of ziglang, the result was identical to the `LOTLServer.exe` in `builds/0.4`.
+With this version of ziglang, the result was identical to the `LOTLServer.exe` in `builds/0.5`.
 
 The code contains nothing copied from the game. It holds addresses that match one version of the game, so it needs changes after a game update.
