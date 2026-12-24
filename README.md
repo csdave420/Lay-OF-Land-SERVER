@@ -7,6 +7,7 @@ A stand-alone multiplayer server for the game Lay of the Land. This is an unoffi
 - [Download LOTLServer-0.4.zip](https://github.com/csdave420/Lay-OF-Land-SERVER/raw/main/builds/0.4/LOTLServer-0.4.zip)
 - [Patch notes](PATCH_NOTES.md)
 - [All builds](builds)
+- [Source code](source)
 
 ## What you need
 - Windows 10 or 11, 64-bit, with about 0.5 GB of free memory.

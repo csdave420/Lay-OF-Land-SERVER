@@ -31,3 +31,5 @@ First version of the stand-alone server. Test build.
 | --- | --- |
 | [LOTLServer-0.4.zip](builds/0.4/LOTLServer-0.4.zip) | `f7e205297bc07cfebc8c4bf0369122c628bb7debd028cc0b3005ae66776ed82d` |
 | LOTLServer.exe (inside the zip) | `deea1efbece4fc1c91c5b459f612f8568c0e1c0024e11aaf71501f88d624fc50` |
+
+The [source code](source) builds the same `LOTLServer.exe`.

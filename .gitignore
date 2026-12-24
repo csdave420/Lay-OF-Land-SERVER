@@ -9,3 +9,8 @@ inventories/
 
 # The game's own files do not belong here
 LayOfTheLand*.exe
+
+# Left over from building
+source/*.exe
+*.pdb
+*.lib
