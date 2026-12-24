@@ -1,0 +1,11 @@
+# Files a running server makes. They hold passwords and players' data.
+server.ini
+JOIN_LINKS.txt
+SERVER.txt
+player_key.bin
+server_log.txt
+world/
+inventories/
+
+# The game's own files do not belong here
+LayOfTheLand*.exe
