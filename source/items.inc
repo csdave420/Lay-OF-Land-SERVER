@@ -40,6 +40,9 @@ static void it_unsub(int id, int r) { auto i = areas.find(r); if (i == areas.end
 static void it_left(int id) { itOut.erase(id); std::vector<int> v; for (auto &a : areas) v.push_back(a.first); for (int r : v) it_unsub(id, r); }
 static void it_clear() { things.clear(); areas.clear(); itOut.clear(); thingId = 0; thingsDirty = false; }
 static bool it_pos(const std::vector<std::string> &f, size_t o, double *x, std::string &pos) { if (f.size() < o + 6) return false; double v; pos.clear(); for (size_t i = 0; i < 6; i++) { if (!real(f[o + i], i < 3 ? 1e7 : 1e4, v)) return false; if (i < 3) x[i] = v; pos += (i ? "|" : "") + f[o + i]; } return true; }
+// Mods before 0.6.2 took the answer of a destroyed thing for its place: exactly 0,0,0. Nothing real is there.
+static bool nowhere(const double *x) { return x[0] == 0 && x[1] == 0 && x[2] == 0; }
+static int area_at(const double *x) { int a = (int)std::floor(x[0] / 10240) + 10, b = (int)std::floor(x[1] / 10240) + 10; return a >= 0 && a < 20 && b >= 0 && b < 20 ? a + b * 20 : -1; }
 static void it_bury(Area &a, const Thing &t) {   // remembered, so that an old copy of the world does not bring it back
     for (const double *p : {t.x, t.home}) { bool have = false; for (auto &g : a.gone) if (g.kind == t.kind && g.item == t.item && far2(g.x, p) < 25) have = true; if (have) continue; if (a.gone.size() >= 600) a.gone.erase(a.gone.begin()); a.gone.push_back({t.kind, t.item, {p[0], p[1], p[2]}}); }
 }
@@ -51,6 +54,7 @@ static void it_from(int id, const std::string &l) {
         if (a.st == 2) it_list(id, (int)r); else if (!(a.st == 1 && a.from == id)) { a.wait.insert(id); if (a.st == 0) it_ask((int)r); } else it_say(id, "A|" + f[1]);
     } else if (c == "B" || c == "X" || c == "N") {            // B: reading out an area. X: only this player had it. N: just dropped or placed
         Thing q; if (f.size() != 12 || !whole(f[1], 1, 1LL << 40, n) || !whole(f[2], 0, 399, r) || f[3].size() != 1 || !strchr("PB", f[3][0]) || !whole(f[4], 1, 1000000, v) || !it_pos(f, 5, q.x, q.pos) || !word(f[11], 3000)) return;
+        if (nowhere(q.x)) { it_say(id, "I|" + f[1] + "|0"); return; }
         Area &a = areas[(int)r]; q.r = (int)r; q.kind = f[3][0]; q.item = (int)v; q.st = f[11]; q.live = c == "N"; q.t = t; memcpy(q.home, q.x, sizeof q.x);
         if (things.size() >= 100000 || a.ids.size() >= 8000 || (a.st != 2 && !(a.st == 1 && a.from == id))) { it_say(id, "I|" + f[1] + "|0"); return; }
         if (c == "X" || a.st == 2 && c == "B") { double since = a.listed.count(id) ? a.listed[id] : t; for (uint32_t i : a.ids) { Thing &o = things[i]; if (o.t >= since && !o.live && o.kind == q.kind && o.item == q.item && far2(o.home, q.x) < 25) { it_say(id, "I|" + f[1] + "|" + std::to_string(i)); return; } } }      // two players brought the same old thing at the same time
@@ -60,7 +64,7 @@ static void it_from(int id, const std::string &l) {
         if (c == "G") { if (!q) { if (f.size() > 2 && f[2] == "1") it_say(id, "D|" + f[1]); return; } int ar = q->r; it_bury(areas[ar], *q); areas[ar].ids.erase((uint32_t)n); things.erase(i); it_all(ar, "G|" + f[1], id); thingsDirty = true; return; }
         if (!q) return;
         if (c == "M") {
-            double x[3]; std::string pos; if (f.size() != 9 || !whole(f[2], 0, 399, r) || !it_pos(f, 3, x, pos)) return; memcpy(q->x, x, sizeof x); q->pos = pos; int was = q->r; thingsDirty = true;
+            double x[3]; std::string pos; if (f.size() != 9 || !whole(f[2], 0, 399, r) || !it_pos(f, 3, x, pos)) return; if (nowhere(x)) { it_from(id, "G|" + f[1] + "|0"); return; } memcpy(q->x, x, sizeof x); q->pos = pos; int was = q->r; thingsDirty = true;
             if (was != r) { Area &a = areas[was], &b = areas[(int)r]; a.ids.erase((uint32_t)n); b.ids.insert((uint32_t)n); q->r = (int)r; for (int s : b.subs) if (s != id && !a.subs.count(s)) it_say(s, "N|" + it_line((uint32_t)n, *q)); it_all(was, l, id); } else it_all(was, l, id);
         } else if (c == "S") { if (f.size() != 3 || !word(f[2], 3000)) return; q->st = f[2]; it_all(q->r, l, id); thingsDirty = true; }
         else if (c == "C") {                   // one slot, or * for the whole content
@@ -76,6 +80,16 @@ static void it_step() {                        // nobody waits for a player who 
 static std::string it_store() {
     std::string s = "LOTLTHINGS1|" + std::to_string(thingId) + "\n"; for (auto &a : areas) if (a.second.st == 2) { s += "K|" + std::to_string(a.first) + "\n"; for (auto &g : a.second.gone) s += "T|" + std::to_string(a.first) + "|" + g.kind + "|" + std::to_string(g.item) + "|" + it_num(g.x[0]) + "|" + it_num(g.x[1]) + "|" + it_num(g.x[2]) + "\n"; for (uint32_t i : a.second.ids) { Thing &t = things[i]; s += "E|" + it_line(i, t) + "\n"; if (!t.slot.empty()) s += "C|" + std::to_string(i) + "|" + it_inv(t) + "\n"; } }
     return s;
+}
+// Lists saved by server 0.6 are full of things at 0,0,0. What somebody dropped goes back to where it was dropped, the rest was taken long ago.
+static int it_repair() {
+    std::vector<uint32_t> v; for (auto &t : things) if (nowhere(t.second.x)) v.push_back(t.first); int back = 0;
+    for (uint32_t i : v) {
+        Thing &t = things[i]; areas[t.r].ids.erase(i); int r = nowhere(t.home) ? -1 : area_at(t.home); auto a = areas.find(r); if (a == areas.end() || a->second.st != 2) { things.erase(i); continue; }
+        if (t.kind != 'P') { memcpy(t.x, t.home, sizeof t.x); it_bury(a->second, t); things.erase(i); continue; }
+        memcpy(t.x, t.home, sizeof t.x); t.pos = it_num(t.x[0]) + "|" + it_num(t.x[1]) + "|" + it_num(t.x[2]) + "|0.0|0.0|0.0"; t.r = r; t.live = true; a->second.ids.insert(i); back++;
+    }
+    if (!v.empty()) thingsDirty = true; return back;
 }
 static bool it_restore(const std::string &d) {
     it_clear(); auto ls = cut(d, '\n', SIZE_MAX); long long v, r; auto h = cut(ls[0], '|'); if (h.size() != 2 || h[0] != "LOTLTHINGS1" || !whole(h[1], 0, UINT32_MAX, v)) return false; thingId = (uint32_t)v;
