@@ -1,6 +1,6 @@
 # Server source code
 
-The Mod Kit has its own folder: [modkit](modkit). The file that updates the mod is in [updater](updater).
+The Mod Kit is in [its own repository](https://github.com/csdave420/LOTLModKit). The file that updates the mod is in [updater](updater).
 
 The code of server version 0.6.
 
