@@ -1,6 +1,6 @@
 # Server source code
 
-The Mod Kit has its own folder: [modkit](modkit).
+The Mod Kit has its own folder: [modkit](modkit). The file that updates the mod is in [updater](updater).
 
 The code of server version 0.6.
 

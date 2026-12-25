@@ -2,6 +2,27 @@
 
 Newest version first. Server builds are kept in the [builds](builds) folder, mod builds in the [mod](mod) folder and Mod Kit builds in the [modkit](modkit) folder.
 
+## Mod updater 1.0 (25 December 2026)
+
+A file that updates the multiplayer mod. The mod and the server themselves have not changed.
+
+**Works with:** every version of the mod, and first installations.
+
+### New
+- `UPDATE-MOD.bat` finds the game in your Steam folders, removes the old mod files, puts in the ones from the zip next to it and checks them.
+- It keeps your player key, server link, saved inventories and logs, and leaves other mods alone.
+- It waits until the game is closed, asks before it puts in an older version, and says so if UE4SS is missing.
+
+### Good to know
+- Tested with Wine on Linux with a made-up Steam folder, not on a real Windows PC yet.
+- Windows may warn that the file is not signed.
+
+### Files
+| File | SHA-256 |
+| --- | --- |
+| [LOTL-Update-0.6.0.zip](mod/0.6.0/LOTL-Update-0.6.0.zip), with mod 0.6.0 in it | `f7c9c3424ae895b2ed09662b8a52367dc3c9c099d99506f585cd3cfc58f56422` |
+| [UPDATE-MOD.bat](source/updater/UPDATE-MOD.bat) (inside the zip) | `626f7f0bd71cacddfd402b8c248f6de4e00ff719a4d8039fc6fa538fd8a2c609` |
+
 ## Server 0.6 (25 December 2026)
 
 Test build. Dropped and placed things are now shared.
@@ -17,7 +38,7 @@ Test build. Dropped and placed things are now shared.
 ### Good to know
 - **Updating:** stop the server, replace `LOTLServer.exe` and keep your folders. Everyone needs mod 0.6.0 too.
 - The server learns an area from the first player who gets there. Things that another player has there as well are added, so things you each placed before this update should show up for everyone.
-- Tested only with simulated players so far, not in the real game.
+- In the real game so far, a PC with mod 0.6.0 sent a placed sign and a village's furniture and chests to the server. That another player then sees them is only tested with simulated players.
 
 ### Files
 | File | SHA-256 |
@@ -46,7 +67,7 @@ Test build.
 - Animals, monsters, combat, thrown weapons, swinging and other arm movements, and fallen trees that lie around in one piece.
 
 ### Good to know
-- Tested only with simulated players so far, not in the real game. Joining and seeing each other were confirmed in the real game with mod 0.5.0.
+- In the real game so far, a PC with mod 0.6.0 sent a placed sign and a village's furniture and chests to the server. That another player then sees them is only tested with simulated players. Joining and seeing each other were confirmed in the real game with mod 0.5.0.
 - Don't play the shared world offline. Things you pick up or move offline are back in their place when you join again.
 
 ### Files
