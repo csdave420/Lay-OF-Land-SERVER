@@ -16,7 +16,7 @@ Test build. Fixes dropped items that vanished or that the other players never sa
 **The cause:** for up to a minute after something is destroyed, the game answers every question about it with zeros. The mod took that for "it is still there, at position 0, 0, 0" and told everyone. The game also uses the memory of destroyed things for new ones, so a new item could be mistaken for an old one. The mod now reads the game's own mark for destroyed things and checks that a thing is still the same one.
 
 ### New
-- When server 0.6.1 starts for the first time, it repairs its list: items that players dropped and that ended up in the middle of the map go back to where they were dropped. It says how many there were. Items that had really been picked up come back too, so you may find a few twice.
+- When server 0.6.1 starts for the first time, it repairs its list: items that players dropped and that ended up in the middle of the map go back to where they were dropped. It says how many there were. Items that had really been picked up come back too, so you may find a few twice. Items that server 0.6 had already crossed off its list can't be brought back this way.
 - The server no longer accepts anything at position 0, 0, 0.
 
 ### Good to know
