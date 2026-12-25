@@ -11,7 +11,7 @@
 #include <mmsystem.h>
 #include <set>
 #include <functional>
-static const char SERVER_VERSION[] = "0.6"; static const uint32_t KNOWN_BUILD = 0x5b269fa9;       // the game build the addresses below belong to
+static const char SERVER_VERSION[] = "0.6.1"; static const uint32_t KNOWN_BUILD = 0x5b269fa9;       // the game build the addresses below belong to
 static void say(const std::string &l) { time_t t = time(nullptr); char b[32]; strftime(b, sizeof b, "%H:%M:%S ", localtime(&t)); printf("%s%s\n", b, l.c_str()); fflush(stdout); strftime(b, sizeof b, "%Y-%m-%d %H:%M:%S ", localtime(&t)); FILE *f = fopen((dir + "server_log.txt").c_str(), "ab"); if (f) { fprintf(f, "%s%s\r\n", b, l.c_str()); fclose(f); } }
 static std::string hex(const std::string &s) { std::string o; char b[3]; for (unsigned char c : s) { snprintf(b, 3, "%02x", c); o += b; } return o; }
 static std::string slurp(const std::string &p, size_t max = 512u << 20) { std::string o; FILE *f = fopen(p.c_str(), "rb"); if (!f) return o; char b[65536]; size_t n; while ((n = fread(b, 1, sizeof b, f)) > 0 && o.size() < max) o.append(b, n); fclose(f); return o; }
@@ -139,7 +139,8 @@ static void on_line(const std::string &l) {
 }
 static void meta_load() { std::string s = slurp(dir + "world/world.txt"); long long sd; unsigned b; double t; if (sscanf(s.c_str(), "seed=%lld\nbuild=%x\ntime=%lf", &sd, &b, &t) == 3) { haveSeed = true; seed = sd; srvBuild = b; tod = t; } }
 static void meta_save() { if (!haveSeed) return; char b[200]; snprintf(b, sizeof b, "seed=%lld\nbuild=%x\ntime=%.3f\n", seed, srvBuild, tod); store(dir + "world/world.txt", b, true); metaDirty = false; }
-static void it_load() { std::string s = load_sealed(dir + "world/things.dat"); if (!s.empty() && !it_restore(s)) say("the list of dropped and placed things could not be read, it is made again"); }
+static void it_load() { std::string s = load_sealed(dir + "world/things.dat"); if (!s.empty() && !it_restore(s)) say("the list of dropped and placed things could not be read, it is made again");
+    if (int n = it_repair()) say("put " + std::to_string(n) + " dropped items back where they were dropped. An error had moved them to the middle of the map"); }
 static void it_save() { if (thingsDirty && store(dir + "world/things.dat", sealed(it_store()), true)) thingsDirty = false; }
 static void save_all() { ed_save(); eng_save(); it_save(); meta_save(); savedAt = now(); }
 static void lead_step() {                    // one player per area reports falls, and lends the server the ground
