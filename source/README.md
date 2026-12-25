@@ -2,7 +2,7 @@
 
 The Mod Kit has its own folder: [modkit](modkit).
 
-The code of server version 0.5.
+The code of server version 0.6.
 
 | File | What it does |
 | --- | --- |
@@ -11,6 +11,7 @@ The code of server version 0.5.
 | `engine.inc` | Runs water, sand and fire using the game's exe, which it only reads. |
 | `sim.inc` | Sends water, sand and fire to the players. |
 | `world.inc` | Digging, building and falling structures. |
+| `items.inc` | The list of dropped and placed things, area by area. |
 | `worldcopy.inc` | Takes in a copy of the world, keeps it and sends it to new players. |
 | `tcp.inc` | The network connection and the password check. |
 
@@ -24,6 +25,6 @@ python -m pip install ziglang==0.17.1
 python -m ziglang c++ -target x86_64-windows-gnu -std=c++17 -O2 -s -DLOTL_SERVER -o LOTLServer.exe lotl_net.cpp -lws2_32 -liphlpapi -lwinmm -ladvapi32
 ```
 
-With this version of ziglang, the result was identical to the `LOTLServer.exe` in `builds/0.5`.
+With this version of ziglang, the result was identical to the `LOTLServer.exe` in `builds/0.6`.
 
 The code contains nothing copied from the game. It holds addresses that match one version of the game, so it needs changes after a game update.
