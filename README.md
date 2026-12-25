@@ -12,8 +12,8 @@ A stand-alone multiplayer server for the game Lay of the Land. This is an unoffi
 
 | What | Who needs it | Where to get it |
 | --- | --- | --- |
-| Server 0.5 | The PC that runs the server | [LOTLServer-0.5.zip](https://github.com/csdave420/Lay-OF-Land-SERVER/raw/main/builds/0.5/LOTLServer-0.5.zip) |
-| Multiplayer mod 0.5.0 | Every player | [LOTLMultiplayer-0.5.0.zip](https://github.com/csdave420/Lay-OF-Land-SERVER/raw/main/mod/0.5.0/LOTLMultiplayer-0.5.0.zip) |
+| Server 0.6 | The PC that runs the server | [LOTLServer-0.6.zip](https://github.com/csdave420/Lay-OF-Land-SERVER/raw/main/builds/0.6/LOTLServer-0.6.zip) |
+| Multiplayer mod 0.6.0 | Every player | [LOTLMultiplayer-0.6.0.zip](https://github.com/csdave420/Lay-OF-Land-SERVER/raw/main/mod/0.6.0/LOTLMultiplayer-0.6.0.zip) |
 | UE4SS v4.0.0, which loads the mod | Every player | [UE4SS_v4.0.0.zip](https://github.com/UE4SS-RE/RE-UE4SS/releases/download/v4.0.0/UE4SS_v4.0.0.zip) from its [official release page](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0) |
 | Lay of the Land | Every player | Your own copy from [Steam](https://store.steampowered.com/app/2776090) |
 | `LayOfTheLand-Win64-Shipping.exe` | The PC that runs the server | Your own copy of the game (see below) |
@@ -25,7 +25,7 @@ The server reads `LayOfTheLand-Win64-Shipping.exe` to run water, sand and fire. 
 - **Game installed on the server PC:** nothing to do. The server finds the file by itself.
 - **Game not installed there:** copy that one file from your own game and put it next to `LOTLServer.exe`. It is in `steamapps\common\Lay of the Land\LayOfTheLand\Binaries\Win64`.
 
-Server 0.5 is made for the game version built on 22 December 2026. With another version, or without the file, the players' PCs run water, sand and fire instead.
+Server 0.6 is made for the game version built on 22 December 2026. With another version, or without the file, the players' PCs run water, sand and fire instead.
 
 ## Make your own mods
 **LOTL Mod Kit** is a Windows program for making, testing and sharing mods for the game: [LOTLModKit-1.0.zip](https://github.com/csdave420/Lay-OF-Land-SERVER/raw/main/modkit/1.0/LOTLModKit-1.0.zip). It is separate from the server, and you don't need it to play.
@@ -40,10 +40,10 @@ Extract the zip, run `LOTLModKit.exe` and follow the page "Set up". This is a fi
 ## Set up each player's PC
 1. Open the game's folder: `steamapps\common\Lay of the Land\LayOfTheLand\Binaries\Win64`.
 2. Extract `UE4SS_v4.0.0.zip` into it. `dwmapi.dll` must end up next to `LayOfTheLand-Win64-Shipping.exe`.
-3. Extract `LOTLMultiplayer-0.5.0.zip` into the same folder and let Windows merge the `ue4ss` folders.
+3. Extract `LOTLMultiplayer-0.6.0.zip` into the same folder and let Windows merge the `ue4ss` folders.
 
 ## Start the server
-1. Extract `LOTLServer-0.5.zip` and run `LOTLServer.exe`. Allow it through the Windows firewall if asked.
+1. Extract `LOTLServer-0.6.zip` and run `LOTLServer.exe`. Allow it through the Windows firewall if asked.
 2. Copy one of the join links it shows. The password is in the link, so only give it to people you trust.
 3. Join first yourself: load the right world, then press F8. The first player to join decides which world the server is for. Wait until the server says `got a copy of the world`.
 4. Everyone else copies the link and presses F8 in the game's main menu. They get the world from the server, it opens, and they join.

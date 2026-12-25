@@ -2,6 +2,58 @@
 
 Newest version first. Server builds are kept in the [builds](builds) folder, mod builds in the [mod](mod) folder and Mod Kit builds in the [modkit](modkit) folder.
 
+## Server 0.6 (25 December 2026)
+
+Test build. Dropped and placed things are now shared.
+
+**Works with:** mod 0.6.0. Players with mod 0.4 or 0.5 can still join, but dropped and placed things are not shared with them. Made for the game version built on 22 December 2026.
+
+### New
+- The server keeps a list of everything that lies around or was placed: dropped items, chests and what is in them, doors, lights, signs, portals, campfires and so on. It passes on every change and saves the list.
+- Players who join later, or who were far away, get the current state of an area when they come near it.
+- If two players grab the same item at the same moment, only one keeps it.
+- `players` also shows how many things the server knows about.
+
+### Good to know
+- **Updating:** stop the server, replace `LOTLServer.exe` and keep your folders. Everyone needs mod 0.6.0 too.
+- The server learns an area from the first player who gets there. Things that another player has there as well are added, so things you each placed before this update should show up for everyone.
+- Tested only with simulated players so far, not in the real game.
+
+### Files
+| File | SHA-256 |
+| --- | --- |
+| [LOTLServer-0.6.zip](builds/0.6/LOTLServer-0.6.zip) | `6c19c60176ac1aae08c6421bd2a5c71266377d755311546b39dbea5ca2c1e17b` |
+| LOTLServer.exe (inside the zip) | `6b4015ad8e6ff39dfc024dee6a2629847b7253bf639d10d8ce694c0d9059c7df` |
+
+The [source code](source) builds the same `LOTLServer.exe`.
+
+## Mod 0.6.0 (25 December 2026)
+
+Test build.
+
+**Works with:** server 0.6, UE4SS v4.0.0. With an older server or older players you can still play, but dropped and placed things are not shared with them.
+
+### New
+- Dropped items are shared: you see what others drop, and when someone picks something up it is gone for everyone.
+- Placed things are shared, with what is in them and their state: chests, doors, lights, signs, portals, campfires, smelteries, traps and so on.
+- You see what other players hold, in both hands. Torches and lanterns give light.
+- This also works when a player hosts with F7. Then the host's world counts: placed things that only exist in a guest's copy of the world are removed from that copy.
+
+### Fixed
+- Other players' bodies were not animated: they slid around without moving their legs.
+
+### Not shared yet
+- Animals, monsters, combat, thrown weapons, swinging and other arm movements, and fallen trees that lie around in one piece.
+
+### Good to know
+- Tested only with simulated players so far, not in the real game. Joining and seeing each other were confirmed in the real game with mod 0.5.0.
+- Don't play the shared world offline. Things you pick up or move offline are back in their place when you join again.
+
+### Files
+| File | SHA-256 |
+| --- | --- |
+| [LOTLMultiplayer-0.6.0.zip](mod/0.6.0/LOTLMultiplayer-0.6.0.zip) | `3626ff0916b1dd5d67a03fdbfeb018ad12b0d78cd60e4e7df9ec56285649538d` |
+
 ## Mod Kit 1.0 (24 December 2026)
 
 First version. Test build.
