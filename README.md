@@ -51,3 +51,22 @@ It finds the game, removes the old mod files and puts the new ones in. Your play
 4. Everyone else copies the link and presses F8 in the game's main menu. They get the world from the server, it opens, and they join.
 
 Friends outside your home need TCP port 27800 forwarded to the server PC, or a private network such as Tailscale. `README-SERVER.txt` in the zip covers this, the commands, the settings and backups.
+
+## Run it in AMP
+[AMP](https://cubecoders.com/AMP) is a web panel for game servers. This repository has a template for it, for AMP on Windows and on Linux. On Linux the server runs in Wine, so let AMP put the instance in a container, or install Wine yourself.
+
+**The template is new and has not been tried in AMP itself yet.**
+
+1. In AMP, open Configuration > Instance Deployment. Under Configuration Repositories, add `csdave420/Lay-OF-Land-SERVER:main`, then click Fetch Latest.
+2. Create an instance and choose **Lay of the Land**. AMP may list it as "csdave420 / Lay of the Land".
+3. Open the instance, click Update, then Start.
+4. Copy the join link from the console, or from Join Link on the status page, and put your address in it. The password is in the link, so only give it to people you trust.
+5. Join first yourself, as in step 3 of [Start the server](#start-the-server).
+
+**Water, sand and fire:** the server still needs `LayOfTheLand-Win64-Shipping.exe` from your own copy of the game. Do one of these:
+- Upload it with AMP's File Manager into `lay-of-the-land/LOTLServer`, next to `LOTLServer.exe`.
+- Turn on Download Game File from Steam in the instance's Updates settings and update again. AMP then asks for a Steam login that owns the game and downloads all of it, about 3 GB.
+
+**Move an existing server into AMP:** stop both servers and copy your `world` and `inventories` folders into `lay-of-the-land/LOTLServer`. Set the same password in AMP if you want the old join links to keep working.
+
+Change the settings in AMP, not in `server.ini`, because AMP writes that file.
