@@ -4,9 +4,9 @@ A stand-alone multiplayer server for the game Lay of the Land. This is an unoffi
 
 **This is a test build.** Back up your saves before you use it.
 
-[Patch notes](PATCH_NOTES.md) · [All server builds](builds) · [All mod builds](mod) · [All Mod Kit builds](modkit) · [Source code](source)
+[Patch notes](PATCH_NOTES.md) · [All server builds](builds) · [All mod builds](mod) · [Source code](source)
 
-**Want to make your own mods?** Get the [Mod Kit](#make-your-own-mods).
+**Want to make your own mods?** Get the [Mod Kit](https://github.com/csdave420/LOTLModKit).
 
 ## Where to get everything
 
@@ -29,14 +29,7 @@ The server reads `LayOfTheLand-Win64-Shipping.exe` to run water, sand and fire. 
 Server 0.6 is made for the game version built on 22 December 2026. With another version, or without the file, the players' PCs run water, sand and fire instead.
 
 ## Make your own mods
-**LOTL Mod Kit** is a Windows program for making, testing and sharing mods for the game: [LOTLModKit-1.0.zip](https://github.com/csdave420/Lay-OF-Land-SERVER/raw/main/modkit/1.0/LOTLModKit-1.0.zip). It is separate from the server, and you don't need it to play.
-
-- Change items, recipes, creatures, loot, spells, the player and the world without code. A running game follows within a second or two.
-- Write Lua scripts with ready-made examples and simple commands such as `lotl.give("Rope", 5)`.
-- Look up every item, creature, class and function by name.
-- Turn mods on and off, install them from a zip, and pack your own to share.
-
-Extract the zip, run `LOTLModKit.exe` and follow the page "Set up". This is a first test build: it was tested with a stand-in for the game, not in the real game yet. Back up your saves first. Windows may warn that the program is not signed.
+**LOTL Mod Kit** is a Windows program for making, testing and sharing mods for the game, with or without code. It has its own repository: [github.com/csdave420/LOTLModKit](https://github.com/csdave420/LOTLModKit). It is separate from the server, and you don't need it to play.
 
 ## Set up each player's PC
 1. Open the game's folder: `steamapps\common\Lay of the Land\LayOfTheLand\Binaries\Win64`.
