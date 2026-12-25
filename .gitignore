@@ -14,3 +14,7 @@ LayOfTheLand*.exe
 source/*.exe
 *.pdb
 *.lib
+source/modkit/LOTLModKit.exe
+source/modkit/ui/node_modules/
+source/modkit/app/ui/
+source/modkit/app/lua/

@@ -1,5 +1,7 @@
 # Server source code
 
+The Mod Kit has its own folder: [modkit](modkit).
+
 The code of server version 0.5.
 
 | File | What it does |
