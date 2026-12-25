@@ -11,6 +11,7 @@ The code of server version 0.5.
 | `engine.inc` | Runs water, sand and fire using the game's exe, which it only reads. |
 | `sim.inc` | Sends water, sand and fire to the players. |
 | `world.inc` | Digging, building and falling structures. |
+| `items.inc` | The list of dropped and placed things, area by area. |
 | `worldcopy.inc` | Takes in a copy of the world, keeps it and sends it to new players. |
 | `tcp.inc` | The network connection and the password check. |
 
