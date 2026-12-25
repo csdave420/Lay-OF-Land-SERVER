@@ -2,7 +2,7 @@
 //
 // Loaded into the game by the Lua side (package.loadlib). It owns the peer-to-peer
 // connection (Steam's own networking, already loaded by the game) and exchanges text
-// lines with Lua through two small files next to the mod. world.inc adds digging and building.
+// lines with Lua through two small files next to the mod. world.inc adds digging and building, items.inc dropped and placed things.
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <deque>
 #include <map>
+#include <set>
 #include <unordered_map>
 #include <string>
 #include <vector>
@@ -217,8 +218,8 @@ static bool parse_code(const std::string &in, Addr &a, uint64_t &secret) {
 #else
 #define HOSTWORD "The host"
 #endif
-enum Kind : uint8_t { HELLO = 1, WELCOME, REJECT, GMSG, PEER, BYE, PING, PONG, VOX, SIMK, WORLD };
-struct Peer { int id; std::string name; double seen; bool up; uint32_t build = 0; bool same = false; std::deque<std::string> vq; size_t vqb = 0; uint32_t ack = 0; double tok = 0; uint8_t cover[50] = {0}, lead[50] = {0}; bool leads = false; std::vector<bool> sentRegion = std::vector<bool>(400, false); };
+enum Kind : uint8_t { HELLO = 1, WELCOME, REJECT, GMSG, PEER, BYE, PING, PONG, VOX, SIMK, WORLD, ITEMS };
+struct Peer { int id; std::string name; double seen; bool up; uint32_t build = 0; bool same = false; std::deque<std::string> vq; size_t vqb = 0; uint32_t ack = 0; double tok = 0; uint8_t cover[50] = {0}, lead[50] = {0}; bool leads = false; std::vector<bool> sentRegion = std::vector<bool>(400, false); std::deque<std::string> iq; };
 enum Role { NONE, HOST, JOINING, GUEST, FETCH };      // FETCH: getting the world from the server, not playing yet
 
 static Transport *T, *steamT; static Role role = NONE; static uint32_t build_id(); static uint64_t secret; static Addr hostAddr;
@@ -247,6 +248,7 @@ static bool on_vox(Addr from, const std::string &body);
 static bool on_sim(Addr from, const std::string &body); static void srv_guest_reset(bool);
 static uint32_t get32(const std::string &s, size_t o) { return get16(s, o) << 16 | get16(s, o + 2); }
 static void drop_link();
+#include "items.inc"
 #ifdef LOTL_SERVER
 static void wc_packet(Addr from, const std::string &body); static void wc_reset() {} static std::string wc_joined() { return ""; }
 #else
@@ -256,15 +258,15 @@ static void end_session(const std::string &why) {
     for (auto &p : peers) { T->send(p.first, pk(BYE), true); }
     if (role == JOINING) T->close(hostAddr);
     if (T) { T->accepting(false); T->allow(0); }
-    wc_reset(); peers.clear(); wq.clear(); role = NONE; srv_guest_reset(false); drop_link(); if (!why.empty()) game("ended\t" + why);
+    wc_reset(); it_clear(); peers.clear(); wq.clear(); role = NONE; srv_guest_reset(false); drop_link(); if (!why.empty()) game("ended\t" + why);
 }
 static void drop(Addr a, const std::string &why) {
-    auto it = peers.find(a); if (it == peers.end()) return; Peer p = it->second; peers.erase(it); T->close(a);
+    auto it = peers.find(a); if (it == peers.end()) return; Peer p = it->second; peers.erase(it); it_left(p.id); T->close(a);
     if (role == HOST) {
         std::string m = pk(PEER); m += (char)p.id; m += (char)0; m += p.name;
         for (auto &q : peers) T->send(q.first, m, true);
         game("peer\t" + std::to_string(p.id) + "\tdown\t" + p.name);
-    } else { wc_reset(); role = NONE; wq.clear(); srv_guest_reset(false); T->allow(0); game("ended\t" + why); }
+    } else { wc_reset(); it_clear(); role = NONE; wq.clear(); srv_guest_reset(false); T->allow(0); game("ended\t" + why); }
 }
 static bool on_server();
 #ifdef LOTL_SERVER
@@ -313,6 +315,7 @@ static void on_packet(const Packet &p) {
                 for (auto &q : peers) if (q.first != p.from && (target == 255 || q.second.id == target)) T->send(q.first, f, rel); }
         } else if (k == VOX) on_vox(p.from, d.substr(1));
         else if (k == SIMK) on_sim(p.from, d.substr(1));
+        else if (k == ITEMS) { if (it->second.same) it_packet(it->second.id, d.substr(1)); }
         else if (k == PING) T->send(p.from, pk(PONG), false);
         else if (k == BYE) drop(p.from, "left");
         return;
@@ -334,6 +337,7 @@ static void on_packet(const Packet &p) {
         if (k == GMSG && d.size() >= 3) game("msg\t" + std::to_string((uint8_t)d[1]) + "\t" + d.substr(3));
         else if (k == VOX) on_vox(p.from, d.substr(1));
         else if (k == SIMK) on_sim(p.from, d.substr(1));
+        else if (k == ITEMS && d.size() <= MAX_MSG) { for (auto &l : cut(d.substr(1), '\n', 20000)) if (!l.empty()) game("it\t" + l); }
         else if (k == PEER && d.size() >= 3) game("peer\t" + std::to_string((uint8_t)d[1]) + (d[2] ? "\tup\t" : "\tdown\t") + clean(d.substr(3), 32));
         else if (k == BYE) drop(p.from, on_server() ? "The server was stopped or removed you" : "The host closed the game");
     }
@@ -439,7 +443,7 @@ static void start_world() {                    // hooks go in only once they are
 #endif
 static void set_same(int id, bool on) {
     for (auto &q : peers) if (q.second.id == id && q.second.same != on) {
-        q.second.same = on; if (!on) { q.second.vq.clear(); q.second.vqb = 0; continue; }
+        q.second.same = on; if (!on) { it_left(id); q.second.iq.clear(); q.second.vq.clear(); q.second.vqb = 0; continue; }
 #ifdef _WIN32
 #ifdef LOTL_SERVER
         std::fill(q.second.sentRegion.begin(), q.second.sentRegion.end(), false); q.second.leads = false; continue;
@@ -529,6 +533,7 @@ static void on_command(const std::string &l) {
 #if defined(_WIN32) && !defined(LOTL_SERVER)
     else if (c == "me") { meOn = sscanf(r.c_str(), "%d\t%d\t%d", &meAt[0], &meAt[1], &meAt[2]) == 3; }
 #endif
+    else if (c == "it") { if (role == HOST) it_from(0, r); else if (role == GUEST) { auto h = peers.find(hostAddr); if (h != peers.end() && h->second.same) { std::string &s = itOut[1]; s += r; s += '\n'; } } }      // dropped and placed things
     else if (c == "note") { if (W.on) { char b[40]; snprintf(b, sizeof b, "%.1f note ", now() - W.t0); wlog(b + clean(r, 200)); } }
 #if defined(LOTL_TEST) && defined(_WIN32)
     else if (c == "testcollapse") { int x, y, z; if (sscanf(r.c_str(), "%d\t%d\t%d", &x, &y, &z) == 3) collapsed.push_back(vkey(x >> 5, y >> 5, z >> 5)); }
@@ -544,6 +549,13 @@ static void on_command(const std::string &l) {
     }
 }
 #endif
+static void it_flush() {                       // small packets, in order, no faster than the line takes them
+    for (auto &p : peers) { auto o = itOut.find(role == HOST ? p.second.id : 1); if (o == itOut.end()) { } else if (!p.second.same) o->second.clear(); else { std::string &s = o->second; for (size_t a = 0; a < s.size();) { size_t e = a + 32000 >= s.size() ? s.size() : s.rfind('\n', a + 32000) + 1; if (e <= a) { e = s.find('\n', a); e = e == std::string::npos ? s.size() : e + 1; } p.second.iq.push_back(pk(ITEMS) + s.substr(a, e - a)); a = e; } s.clear(); }
+        int n = 0; while (!p.second.iq.empty() && n++ < 16 && T->send(p.first, p.second.iq.front(), true)) p.second.iq.pop_front(); }
+#ifndef LOTL_SERVER
+    auto me = itOut.find(0); if (role == HOST && me != itOut.end()) { for (auto &l : cut(me->second, '\n', SIZE_MAX)) if (!l.empty()) game("it\t" + l); me->second.clear(); }
+#endif
+}
 static void step() {
     double t = now();
 #ifndef LOTL_SERVER
@@ -563,6 +575,7 @@ static void step() {
 #endif
     if ((role == GUEST || role == HOST) && t - lastPing > PING_S) { lastPing = t; for (auto &p : peers) T->send(p.first, pk(PING), false); }
     if (role == GUEST || role == HOST) { std::vector<Addr> gone; for (auto &p : peers) if (t - p.second.seen > TIMEOUT_S) gone.push_back(p.first); for (Addr a : gone) drop(a, "Lost connection to the host"); }
+    if (role == HOST) it_step(); if (role == GUEST || role == HOST) it_flush();
 }
 
 // ---------------------------------------------------------------- bridge with Lua: [8 digit length]\n[lines]
