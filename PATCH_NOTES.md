@@ -2,6 +2,30 @@
 
 Newest version first. Server builds are kept in the [builds](builds) folder, mod builds in the [mod](mod) folder and Mod Kit builds in the [modkit](modkit) folder.
 
+## Mod 0.6.1 (25 December 2026)
+
+Test build. Fixes saving and restoring your inventory. Everyone who plays together should update.
+
+**Works with:** server 0.6 (nothing to change there), UE4SS v4.0.0.
+
+### Fixed
+- Restored items go back into the slots they were in. Before, they moved to the first free slots and stacks were merged, and upgrades could end up on another item. The mixed-up version was then saved on the server.
+- Armour and artifacts you wear are now saved and restored too. Before, the server never got them.
+- Building materials stack to 256,000, but one stack of more than 100,000 made the whole saved inventory unreadable.
+- The same limit hit shared chests and dropped items: a stack of more than 100,000 made that chest slot empty for the other players, and dropped stacks of that size didn't show up for them.
+- A new player who downloads the world no longer starts with the armour of the person it came from.
+
+### Good to know
+- **Updating:** if you have the same things as last time, your saved inventory is taken over by itself, and your armour is added to it. Loading a copy that 0.6.0 saved leaves the armour you wear alone.
+- Don't go back to 0.6.0 afterwards: it can't restore an inventory with armour in it.
+- Tested with the real server 0.6 and the mod's real network file, but with a stand-in for the game. Not tried in the real game yet.
+
+### Files
+| File | SHA-256 |
+| --- | --- |
+| [LOTLMultiplayer-0.6.1.zip](mod/0.6.1/LOTLMultiplayer-0.6.1.zip) | `ab72539c4a4cf21e5f6cb709b1f3358836c7cf24bbc7676b16a540f9315e6296` |
+| [LOTL-Update-0.6.1.zip](mod/0.6.1/LOTL-Update-0.6.1.zip), the updater with this mod in it | `3e127fa339fba38d50b3119ce629769f20334cf8a262ca054919a3439c5a1ea6` |
+
 ## Mod updater 1.0 (25 December 2026)
 
 A file that updates the multiplayer mod. The mod and the server themselves have not changed.
