@@ -10,6 +10,7 @@
 #include <ctime>
 #include <algorithm>
 #include <climits>
+#include <cmath>
 #include <cstddef>
 #include <deque>
 #include <map>

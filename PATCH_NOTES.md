@@ -16,8 +16,39 @@ A template that runs the server in the AMP web panel. The server and the mod hav
 - `builds/latest/LOTLServer.zip` is always a copy of the newest server. AMP downloads that one.
 
 ### Good to know
-- Not tried in AMP itself yet. Tested on Linux with a stand-in that follows the template's steps, the real server 0.6 in Wine and simulated players. The Steam download and AMP on Windows are not tested.
+- Not tried in AMP itself yet. Tested on Linux with a stand-in that follows the template's steps, the real servers 0.6 and 0.6.1 in Wine and simulated players. The Steam download and AMP on Windows are not tested.
 - **For every new server build:** also copy its zip to `builds/latest/LOTLServer.zip`.
+
+## Server 0.6.1 and mod 0.6.2 (25 December 2026)
+
+Test build. Fixes dropped items that vanished or that the other players never saw. Update the server and every player's mod together.
+
+**Works with:** each other, and UE4SS v4.0.0. Made for the game version built on 22 December 2026. Players with an older mod can still join, but things will go missing again.
+
+### Fixed
+- A dropped item disappeared as soon as another player came close.
+- Items that other players dropped often didn't show up at all.
+- Things that were taken or destroyed stayed on the server's list, all at the middle of the map.
+
+**The cause:** for up to a minute after something is destroyed, the game answers every question about it with zeros. The mod took that for "it is still there, at position 0, 0, 0" and told everyone. The game also uses the memory of destroyed things for new ones, so a new item could be mistaken for an old one. The mod now reads the game's own mark for destroyed things and checks that a thing is still the same one.
+
+### New
+- When server 0.6.1 starts for the first time, it repairs its list: items that players dropped and that ended up in the middle of the map go back to where they were dropped. It says how many there were. Items that had really been picked up come back too, so you may find a few twice. Items that server 0.6 had already crossed off its list can't be brought back this way.
+- The server no longer accepts anything at position 0, 0, 0.
+
+### Good to know
+- **Updating:** close the game and stop the server. Replace `LOTLServer.exe` and keep the `world` and `inventories` folders. Every player runs the updater.
+- Tested with simulated players, a copy of a real server's list, and a stand-in for the game that now treats destroyed things the way the real game does. Not tried in the real game yet.
+
+### Files
+| File | SHA-256 |
+| --- | --- |
+| [LOTLServer-0.6.1.zip](builds/0.6.1/LOTLServer-0.6.1.zip) | `4490c7fc17a52e49008512e7a04527faea0c972f82e0fe5e5f17a50f93ac9e0e` |
+| LOTLServer.exe (inside the zip) | `64785da6bf7d931ad76de38f9e35b96f6cf0f00ea6d44f6eccceab424a944fc3` |
+| [LOTLMultiplayer-0.6.2.zip](mod/0.6.2/LOTLMultiplayer-0.6.2.zip) | `e54ddfc358cb11e82ec6a5147a02c857b4c5892d319417b4f8d1f3ad7cca71ba` |
+| [LOTL-Update-0.6.2.zip](mod/0.6.2/LOTL-Update-0.6.2.zip), the updater with this mod in it | `34ab6ac53eafd906d7faa92afb68e78bcb51c96e754065f2d8f5a7084c115ca6` |
+
+The [source code](source) builds the same `LOTLServer.exe`.
 
 ## Mod 0.6.1 (25 December 2026)
 
