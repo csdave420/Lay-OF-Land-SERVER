@@ -2,6 +2,23 @@
 
 Newest version first. Server builds are kept in the [builds](builds) folder and mod builds in the [mod](mod) folder. The Mod Kit is in [its own repository](https://github.com/csdave420/LOTLModKit).
 
+## AMP template 1.0 (25 December 2026)
+
+A template that runs the server in the AMP web panel. The server and the mod have not changed.
+
+**Works with:** server 0.4 and newer, AMP 2.6.0.4 or newer, on Windows and on Linux (with Wine).
+
+### New
+- AMP can install, update, start and stop the server, and shows who is online. How to add it is in the [README](README.md#run-it-in-amp).
+- Name, password, port, number of players, saving and water, sand and fire can be set in AMP.
+- Players can be kicked from AMP's user list.
+- If you want, AMP can get the game file for water, sand and fire from Steam, with a login that owns the game.
+- `builds/latest/LOTLServer.zip` is always a copy of the newest server. AMP downloads that one.
+
+### Good to know
+- Not tried in AMP itself yet. Tested on Linux with a stand-in that follows the template's steps, the real servers 0.6 and 0.6.1 in Wine and simulated players. The Steam download and AMP on Windows are not tested.
+- **For every new server build:** also copy its zip to `builds/latest/LOTLServer.zip`.
+
 ## Server 0.6.1 and mod 0.6.2 (25 December 2026)
 
 Test build. Fixes dropped items that vanished or that the other players never saw. Update the server and every player's mod together.
