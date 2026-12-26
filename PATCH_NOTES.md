@@ -16,7 +16,7 @@ A template that runs the server in the AMP web panel. The server and the mod hav
 - `builds/latest/LOTLServer.zip` is always a copy of the newest server. AMP downloads that one.
 
 ### Good to know
-- Not tried in AMP itself yet. Tested on Linux with a stand-in that follows the template's steps, the real servers 0.6 and 0.6.1 in Wine and simulated players. The Steam download and AMP on Windows are not tested.
+- Installed, started and restarted in AMP 2.8 on Ubuntu, with server 0.6.1. Players joining were only simulated, with a stand-in for AMP. The Steam download and AMP on Windows are not tested.
 - **For every new server build:** also copy its zip to `builds/latest/LOTLServer.zip`.
 
 ## Server 0.6.1 and mod 0.6.2 (25 December 2026)
