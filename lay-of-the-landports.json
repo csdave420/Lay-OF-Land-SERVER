@@ -1,0 +1,9 @@
+[
+    {
+        "Protocol": "TCP",
+        "Port": 27800,
+        "Ref": "ServerPort",
+        "Name": "Server Port",
+        "Description": "Port players connect to. Forward this port if friends join from outside your home network"
+    }
+]
