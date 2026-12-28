@@ -46,7 +46,9 @@ static int area_at(const double *x) { int a = (int)std::floor(x[0] / 10240) + 10
 static void it_bury(Area &a, const Thing &t) {   // remembered, so that an old copy of the world does not bring it back
     for (const double *p : {t.x, t.home}) { bool have = false; for (auto &g : a.gone) if (g.kind == t.kind && g.item == t.item && far2(g.x, p) < 25) have = true; if (have) continue; if (a.gone.size() >= 600) a.gone.erase(a.gone.begin()); a.gone.push_back({t.kind, t.item, {p[0], p[1], p[2]}}); }
 }
+static void mv_from(int id, const std::string &l); static void mv_left(int id); static void mv_clear(); static void mv_step();
 static void it_from(int id, const std::string &l) {
+    if (l[0] == 'm') { mv_from(id, l); return; }
     auto f = cut(l, '|'); const std::string &c = f[0]; long long r, n, v; double t = now(); if (f.size() < 2) return;
     if (c == "R" || c == "U" || c == "F") {
         if (!whole(f[1], 0, 399, r)) return; if (c == "U") { it_unsub(id, (int)r); return; } Area &a = areas[(int)r];

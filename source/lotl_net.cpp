@@ -250,6 +250,7 @@ static bool on_sim(Addr from, const std::string &body); static void srv_guest_re
 static uint32_t get32(const std::string &s, size_t o) { return get16(s, o) << 16 | get16(s, o + 2); }
 static void drop_link();
 #include "items.inc"
+#include "movers.inc"
 #ifdef LOTL_SERVER
 static void wc_packet(Addr from, const std::string &body); static void wc_reset() {} static std::string wc_joined() { return ""; }
 #else
@@ -259,15 +260,15 @@ static void end_session(const std::string &why) {
     for (auto &p : peers) { T->send(p.first, pk(BYE), true); }
     if (role == JOINING) T->close(hostAddr);
     if (T) { T->accepting(false); T->allow(0); }
-    wc_reset(); it_clear(); peers.clear(); wq.clear(); role = NONE; srv_guest_reset(false); drop_link(); if (!why.empty()) game("ended\t" + why);
+    wc_reset(); it_clear(); mv_clear(); peers.clear(); wq.clear(); role = NONE; srv_guest_reset(false); drop_link(); if (!why.empty()) game("ended\t" + why);
 }
 static void drop(Addr a, const std::string &why) {
-    auto it = peers.find(a); if (it == peers.end()) return; Peer p = it->second; peers.erase(it); it_left(p.id); T->close(a);
+    auto it = peers.find(a); if (it == peers.end()) return; Peer p = it->second; peers.erase(it); it_left(p.id); mv_left(p.id); T->close(a);
     if (role == HOST) {
         std::string m = pk(PEER); m += (char)p.id; m += (char)0; m += p.name;
         for (auto &q : peers) T->send(q.first, m, true);
         game("peer\t" + std::to_string(p.id) + "\tdown\t" + p.name);
-    } else { wc_reset(); it_clear(); role = NONE; wq.clear(); srv_guest_reset(false); T->allow(0); game("ended\t" + why); }
+    } else { wc_reset(); it_clear(); mv_clear(); role = NONE; wq.clear(); srv_guest_reset(false); T->allow(0); game("ended\t" + why); }
 }
 static bool on_server();
 #ifdef LOTL_SERVER
@@ -311,7 +312,7 @@ static void on_packet(const Packet &p) {
         it->second.seen = t;
         if (k == GMSG && d.size() >= 3) {         // [GMSG][target 255=all][flags][payload]; the sender id is set here, never trusted
             int target = (uint8_t)d[1]; bool rel = d[2] & 1; std::string body = d.substr(3);
-            if (target == 0 || target == 255) game("msg\t" + std::to_string(it->second.id) + "\t" + body);
+            if (role == HOST) mv_pos(it->second.id, body); if (target == 0 || target == 255) game("msg\t" + std::to_string(it->second.id) + "\t" + body);
             if (target != 0) { std::string f = pk(GMSG); f += (char)it->second.id; f += (char)rel; f += body;
                 for (auto &q : peers) if (q.first != p.from && (target == 255 || q.second.id == target)) T->send(q.first, f, rel); }
         } else if (k == VOX) on_vox(p.from, d.substr(1));
@@ -444,7 +445,7 @@ static void start_world() {                    // hooks go in only once they are
 #endif
 static void set_same(int id, bool on) {
     for (auto &q : peers) if (q.second.id == id && q.second.same != on) {
-        q.second.same = on; if (!on) { it_left(id); q.second.iq.clear(); q.second.vq.clear(); q.second.vqb = 0; continue; }
+        q.second.same = on; if (!on) { it_left(id); mv_left(id); q.second.iq.clear(); q.second.vq.clear(); q.second.vqb = 0; continue; }
 #ifdef _WIN32
 #ifdef LOTL_SERVER
         std::fill(q.second.sentRegion.begin(), q.second.sentRegion.end(), false); q.second.leads = false; continue;
@@ -535,6 +536,10 @@ static void on_command(const std::string &l) {
     else if (c == "me") { meOn = sscanf(r.c_str(), "%d\t%d\t%d", &meAt[0], &meAt[1], &meAt[2]) == 3; }
 #endif
     else if (c == "it") { if (role == HOST) it_from(0, r); else if (role == GUEST) { auto h = peers.find(hostAddr); if (h != peers.end() && h->second.same) { std::string &s = itOut[1]; s += r; s += '\n'; } } }      // dropped and placed things
+    else if (c == "piece") {                   // piece \t address \t blocks: where in the world was this loose piece cut out? The game keeps that, but does not show it to scripts
+        unsigned long long a; int n, m = -1; double o[3] = {0}; if (sscanf(r.c_str(), "%llu\t%d", &a, &n) != 2) return; bool ok = peek(a + 0x3c4, &m, 4) && m == n && peek(a + 0x360, o, 24); for (double v : o) if (!(v > -1e6 && v < 1e6)) ok = false;
+        char b[120]; snprintf(b, sizeof b, "piece\t%llu\t%.0f,%.0f,%.0f:%d", a, o[0], o[1], o[2], n); game(ok ? b : "piece\t" + std::to_string(a) + "\t");
+    }
     else if (c == "note") { if (W.on) { char b[40]; snprintf(b, sizeof b, "%.1f note ", now() - W.t0); wlog(b + clean(r, 200)); } }
 #if defined(LOTL_TEST) && defined(_WIN32)
     else if (c == "testcollapse") { int x, y, z; if (sscanf(r.c_str(), "%d\t%d\t%d", &x, &y, &z) == 3) collapsed.push_back(vkey(x >> 5, y >> 5, z >> 5)); }
@@ -545,7 +550,7 @@ static void on_command(const std::string &l) {
         size_t b = r.find('\t'), e = b == std::string::npos ? b : r.find('\t', b + 1); if (e == std::string::npos) return;
         std::string tg = r.substr(0, b); bool rel = r[b + 1] == '1'; std::string body = r.substr(e + 1); if (body.size() > MAX_MSG) { game("log\tmessage too large"); return; }
         int target = tg == "*" ? 255 : atoi(tg.c_str());
-        if (role == HOST) { std::string f = pk(GMSG); f += (char)0; f += (char)rel; f += body; for (auto &q : peers) if (target == 255 || q.second.id == target) T->send(q.first, f, rel); }
+        if (role == HOST) { mv_pos(0, body); std::string f = pk(GMSG); f += (char)0; f += (char)rel; f += body; for (auto &q : peers) if (target == 255 || q.second.id == target) T->send(q.first, f, rel); }
         else if (role == GUEST) { std::string f = pk(GMSG); f += (char)target; f += (char)rel; f += body; T->send(hostAddr, f, rel); }
     }
 }
@@ -576,7 +581,7 @@ static void step() {
 #endif
     if ((role == GUEST || role == HOST) && t - lastPing > PING_S) { lastPing = t; for (auto &p : peers) T->send(p.first, pk(PING), false); }
     if (role == GUEST || role == HOST) { std::vector<Addr> gone; for (auto &p : peers) if (t - p.second.seen > TIMEOUT_S) gone.push_back(p.first); for (Addr a : gone) drop(a, "Lost connection to the host"); }
-    if (role == HOST) it_step(); if (role == GUEST || role == HOST) it_flush();
+    if (role == HOST) { it_step(); mv_step(); } if (role == GUEST || role == HOST) it_flush();
 }
 
 // ---------------------------------------------------------------- bridge with Lua: [8 digit length]\n[lines]
