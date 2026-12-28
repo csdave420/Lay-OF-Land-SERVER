@@ -2,6 +2,36 @@
 
 Newest version first. Server builds are kept in the [builds](builds) folder and mod builds in the [mod](mod) folder. The Mod Kit is in [its own repository](https://github.com/csdave420/LOTLModKit).
 
+## Server 0.7.0 and mod 0.7.0 (28 December 2026)
+
+Test build. **Felled trees, animals and monsters are now shared between players**, with the server in charge. None of this has been tried in the real game yet, so back up your saves first.
+
+**Works with:** UE4SS v4.0.0. The new parts need server 0.7.0 and mod 0.7.0. Older mods can still join the new server, and the new mod still works with server 0.6.1, but then trees and animals stay each player's own, as before.
+
+### New
+- **Felled trees and other loose pieces** fall the same way for everyone and end up in the same place. An axe weakens a tree for all players, and it is gone for all when somebody breaks it up. Whoever lifts a piece takes it over.
+- **Animals and monsters** are the same for everyone: which ones there are, where they walk and how much health they have. Hits from all players count, they die for everyone, and what they drop lies there once.
+- **The server remembers them** in `world/movers.dat`, also after a restart. The `players` command shows how many there are.
+- **`settings.txt`** in the mod's folder: `share_trees=no` or `share_mobs=no` switches one of them off for yourself, if it causes trouble.
+
+### How it works
+- Water, sand and fire run on the server itself, with a small part of the game's code. Falling trees and animals need the whole game engine, which the server does not have.
+- So the server picks one player's game to run each tree and each animal, usually the closest player's. If that player leaves, it picks another. The server keeps the real state, and all other games show exactly that.
+
+### Good to know
+- The first player in an area decides which animals live there. The ones that other players had there in their own copy are removed when they join. Pets are left alone.
+- A monster attacks the player whose game runs it, so normally the closest one. The others see it move, but not its attack.
+- **Not shared yet:** bosses, summoned helpers, thrown weapons, arm movements, and what you dig out of a tree that already lies on the ground.
+- A tree that fell before you came to an area is not there for you.
+- All tests pass in a stand-in for the game, with two players, a restart of the server, old versions, and rubbish sent to the server and the players.
+
+### Files
+| File | SHA-256 |
+| --- | --- |
+| [LOTLServer-0.7.0.zip](builds/0.7.0/LOTLServer-0.7.0.zip) | `9f93e9a53bc2abbefeecca9dcf75da3d3bca4b9978c99a7ed6b671e4faf5ffb6` |
+| [LOTLMultiplayer-0.7.0.zip](mod/0.7.0/LOTLMultiplayer-0.7.0.zip) | `42e730f35ab8464971142c5b660e4d8de76f63a75cb61ca3a9e43a2654f60f7e` |
+| [LOTL-Update-0.7.0.zip](mod/0.7.0/LOTL-Update-0.7.0.zip), the updater with this mod in it | `6d005a026ec0839804bba213cb3e6d390121258ac3bc7944e5051064ee30f5f1` |
+
 ## Mod 0.6.5 (28 December 2026)
 
 Test build. A small fix for the size of held items.
