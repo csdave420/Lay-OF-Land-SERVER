@@ -12,9 +12,9 @@ A stand-alone multiplayer server for the game Lay of the Land. This is an unoffi
 
 | What | Who needs it | Where to get it |
 | --- | --- | --- |
-| Server 0.7.0 | The PC that runs the server | [LOTLServer-0.7.0.zip](https://github.com/csdave420/Lay-OF-Land-SERVER/raw/main/builds/0.7.0/LOTLServer-0.7.0.zip) |
-| Multiplayer mod 0.7.0 | Every player | [LOTLMultiplayer-0.7.0.zip](https://github.com/csdave420/Lay-OF-Land-SERVER/raw/main/mod/0.7.0/LOTLMultiplayer-0.7.0.zip) |
-| Updater with mod 0.7.0 in it | Players who have an older mod | [LOTL-Update-0.7.0.zip](https://github.com/csdave420/Lay-OF-Land-SERVER/raw/main/mod/0.7.0/LOTL-Update-0.7.0.zip) |
+| Server 0.8.0 | The PC that runs the server | [LOTLServer-0.8.0.zip](https://github.com/csdave420/Lay-OF-Land-SERVER/raw/main/builds/0.8.0/LOTLServer-0.8.0.zip) |
+| Multiplayer mod 0.8.0 | Every player | [LOTLMultiplayer-0.8.0.zip](https://github.com/csdave420/Lay-OF-Land-SERVER/raw/main/mod/0.8.0/LOTLMultiplayer-0.8.0.zip) |
+| Updater with mod 0.8.0 in it | Players who have an older mod | [LOTL-Update-0.8.0.zip](https://github.com/csdave420/Lay-OF-Land-SERVER/raw/main/mod/0.8.0/LOTL-Update-0.8.0.zip) |
 | UE4SS v4.0.0, which loads the mod | Every player | [UE4SS_v4.0.0.zip](https://github.com/UE4SS-RE/RE-UE4SS/releases/download/v4.0.0/UE4SS_v4.0.0.zip) from its [official release page](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0) |
 | Lay of the Land | Every player | Your own copy from [Steam](https://store.steampowered.com/app/2776090) |
 | `LayOfTheLand-Win64-Shipping.exe` | The PC that runs the server | Your own copy of the game (see below) |
@@ -26,7 +26,7 @@ The server reads `LayOfTheLand-Win64-Shipping.exe` to run water, sand and fire. 
 - **Game installed on the server PC:** nothing to do. The server finds the file by itself.
 - **Game not installed there:** copy that one file from your own game and put it next to `LOTLServer.exe`. It is in `steamapps\common\Lay of the Land\LayOfTheLand\Binaries\Win64`.
 
-Server 0.7.0 is made for the game version built on 22 December 2026. With another version, or without the file, the players' PCs run water, sand and fire instead.
+Server 0.8.0 is made for the game version built on 22 December 2026. With another version, or without the file, the players' PCs run water, sand and fire instead.
 
 ## Make your own mods
 **LOTL Mod Kit** is a Windows program for making, testing and sharing mods for the game, with or without code. It has its own repository: [github.com/csdave420/LOTLModKit](https://github.com/csdave420/LOTLModKit). It is separate from the server, and you don't need it to play.
@@ -34,21 +34,23 @@ Server 0.7.0 is made for the game version built on 22 December 2026. With anothe
 ## Set up each player's PC
 1. Open the game's folder: `steamapps\common\Lay of the Land\LayOfTheLand\Binaries\Win64`.
 2. Extract `UE4SS_v4.0.0.zip` into it. `dwmapi.dll` must end up next to `LayOfTheLand-Win64-Shipping.exe`.
-3. Extract `LOTLMultiplayer-0.7.0.zip` into the same folder and let Windows merge the `ue4ss` folders.
+3. Extract `LOTLMultiplayer-0.8.0.zip` into the same folder and let Windows merge the `ue4ss` folders.
 
 ### Update the mod
 Everyone who plays together needs the same mod version. Someone with an older one can join, but does not share everything with the others. With 0.6.3 or older, dropped items go missing.
 
 1. Close the game.
-2. Extract `LOTL-Update-0.7.0.zip` into a folder and double-click `UPDATE-MOD.bat`. If Windows warns about it, click "More info", then "Run anyway".
+2. Extract `LOTL-Update-0.8.0.zip` into a folder and double-click `UPDATE-MOD.bat`. If Windows warns about it, click "More info", then "Run anyway".
 
 It finds the game, removes the old mod files and puts the new ones in. Your player key, server link and saved inventories are kept. For later versions, put the new `LOTLMultiplayer-….zip` next to `UPDATE-MOD.bat` and run it again.
 
 ## Start the server
-1. Extract `LOTLServer-0.7.0.zip` and run `LOTLServer.exe`. Allow it through the Windows firewall if asked.
+1. Extract `LOTLServer-0.8.0.zip` and run `LOTLServer.exe`. Allow it through the Windows firewall if asked.
 2. Copy one of the join links it shows. The password is in the link, so only give it to people you trust.
 3. Join first yourself: load the right world, then press F8. The first player to join decides which world the server is for. Wait until the server says `got a copy of the world`.
 4. Everyone else copies the link and presses F8 in the game's main menu. They get the world from the server, it opens, and they join.
+
+**Chat:** press T in the game, type, and press Enter. Messages show at the bottom left. The server window shows them too, and `say <text>` there answers. The server keeps the messages in `server_log.txt`.
 
 Friends outside your home need TCP port 27800 forwarded to the server PC, or a private network such as Tailscale. `README-SERVER.txt` in the zip covers this, the commands, the settings and backups.
 
@@ -62,6 +64,10 @@ The template is new. It has been installed, started and restarted in AMP 2.8 on 
 3. Open the instance, click Update, then Start. Change the settings after this first start, because the server makes its own `server.ini` then, with a random password, and AMP takes over its values.
 4. Copy the join link from the console, or from Join Link on the status page, and put your address in it. The password is in the link, so only give it to people you trust.
 5. Join first yourself, as in step 3 of [Start the server](#start-the-server).
+
+**Update the server:** stop it, make a copy of the `world` and `inventories` folders with the File Manager, click Update, then Start. With "Latest version" set in the instance's Updates settings, AMP gets the newest build from here. Your world, inventories and settings stay.
+
+**Chat:** the console shows what players write. Type `say` and your message there to answer.
 
 **Water, sand and fire:** the server still needs `LayOfTheLand-Win64-Shipping.exe` from your own copy of the game. Do one of these:
 - Upload it with the instance's File Manager, next to `LOTLServer.exe`, then restart the server.

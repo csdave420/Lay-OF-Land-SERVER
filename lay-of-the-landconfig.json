@@ -142,7 +142,7 @@
         "ParamFieldName": "SpecificServerVersion",
         "IncludeInCommandLine": false,
         "DefaultValue": "",
-        "Placeholder": "0.7.0",
+        "Placeholder": "0.8.0",
         "EnumValues": {}
     },
     {
