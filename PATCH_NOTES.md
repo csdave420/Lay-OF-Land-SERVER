@@ -2,6 +2,26 @@
 
 Newest version first. Server builds are kept in the [builds](builds) folder and mod builds in the [mod](mod) folder. The Mod Kit is in [its own repository](https://github.com/csdave420/LOTLModKit).
 
+## Mod 0.6.5 (28 December 2026)
+
+Test build. A small fix for the size of held items.
+
+**Works with:** server 0.6.1 (nothing to change there), UE4SS v4.0.0, and players who still have mod 0.6.4.
+
+### Fixed
+- **Items in other players' hands were 100 times too big.** The hands of the player model are set to 100 times life size, and an item attached to them grows with them. The game cancels that out for its own items, and now the mod does too.
+
+### Good to know
+- **Two players tried 0.6.4 in the real game:** dropped items stay and show up for the other player, and picking up, placing and crafting are shared.
+- The new size works in the stand-in game, where 0.6.4 shows the same mistake. It has not been tried in the real game yet.
+- You see the right size as soon as your own mod is 0.6.5. The other player does not have to update first.
+
+### Files
+| File | SHA-256 |
+| --- | --- |
+| [LOTLMultiplayer-0.6.5.zip](mod/0.6.5/LOTLMultiplayer-0.6.5.zip) | `091fb433e960b518ad9896b1ea9a9cf44984d2fab0d86cae3b9091a42c89e07d` |
+| [LOTL-Update-0.6.5.zip](mod/0.6.5/LOTL-Update-0.6.5.zip), the updater with this mod in it | `8315545524ef588296744d0ee39ebf6ee4d099416f7e824dcf5ef4843b9a5106` |
+
 ## Mod 0.6.4 (27 December 2026)
 
 Test build. Fixes the reason that other players' items never showed up. Everyone who plays together should update.
@@ -19,7 +39,7 @@ Test build. Fixes the reason that other players' items never showed up. Everyone
 
 ### Good to know
 - **What was wrong:** the mod hands an item to the game under the name `ItemID`. The game writes that name as `ItemId`, because another part of the engine used it first. UE4SS only finds names with exactly the same capitals and gives no error, so the item number got lost and only the amount arrived.
-- **How sure this is:** a player's log from 0.6.3 shows the test item deleted within about a second, with the right amount. The stand-in game now treats names this way. In it 0.6.3 fails just like that, and 0.6.4 works. The real game confirms it: with 0.6.4 the log says `the game writes ItemID as ItemId`, and the test item shows up. Not tried with two players in the real game yet.
+- **How sure this is:** a player's log from 0.6.3 shows the test item deleted within about a second, with the right amount. The stand-in game now treats names this way. In it 0.6.3 fails just like that, and 0.6.4 works. The real game confirms it: with 0.6.4 the log says `the game writes ItemID as ItemId`, and the test item shows up.
 - **To check it:** load a world and press Ctrl+F9. A stick should hang in the air in front of you for 10 seconds.
 - **Everyone has to update.** A player with 0.6.3 or older does not see other players' items. With 0.6.2 or older, his game also makes them disappear for everyone.
 
