@@ -11,7 +11,7 @@
 #include <mmsystem.h>
 #include <set>
 #include <functional>
-static const char SERVER_VERSION[] = "0.6.1"; static const uint32_t KNOWN_BUILD = 0x5b269fa9;       // the game build the addresses below belong to
+static const char SERVER_VERSION[] = "0.7.0"; static const uint32_t KNOWN_BUILD = 0x5b269fa9;       // the game build the addresses below belong to
 static void say(const std::string &l) { time_t t = time(nullptr); char b[32]; strftime(b, sizeof b, "%H:%M:%S ", localtime(&t)); printf("%s%s\n", b, l.c_str()); fflush(stdout); strftime(b, sizeof b, "%Y-%m-%d %H:%M:%S ", localtime(&t)); FILE *f = fopen((dir + "server_log.txt").c_str(), "ab"); if (f) { fprintf(f, "%s%s\r\n", b, l.c_str()); fclose(f); } }
 static std::string hex(const std::string &s) { std::string o; char b[3]; for (unsigned char c : s) { snprintf(b, 3, "%02x", c); o += b; } return o; }
 static std::string slurp(const std::string &p, size_t max = 512u << 20) { std::string o; FILE *f = fopen(p.c_str(), "rb"); if (!f) return o; char b[65536]; size_t n; while ((n = fread(b, 1, sizeof b, f)) > 0 && o.size() < max) o.append(b, n); fclose(f); return o; }
@@ -140,8 +140,9 @@ static void on_line(const std::string &l) {
 static void meta_load() { std::string s = slurp(dir + "world/world.txt"); long long sd; unsigned b; double t; if (sscanf(s.c_str(), "seed=%lld\nbuild=%x\ntime=%lf", &sd, &b, &t) == 3) { haveSeed = true; seed = sd; srvBuild = b; tod = t; } }
 static void meta_save() { if (!haveSeed) return; char b[200]; snprintf(b, sizeof b, "seed=%lld\nbuild=%x\ntime=%.3f\n", seed, srvBuild, tod); store(dir + "world/world.txt", b, true); metaDirty = false; }
 static void it_load() { std::string s = load_sealed(dir + "world/things.dat"); if (!s.empty() && !it_restore(s)) say("the list of dropped and placed things could not be read, it is made again");
+    s = load_sealed(dir + "world/movers.dat"); if (!s.empty() && !mv_restore(s)) say("the list of animals and loose pieces could not be read, it is made again");
     if (int n = it_repair()) say("put " + std::to_string(n) + " dropped items back where they were dropped. An error had moved them to the middle of the map"); }
-static void it_save() { if (thingsDirty && store(dir + "world/things.dat", sealed(it_store()), true)) thingsDirty = false; }
+static void it_save() { if (thingsDirty && store(dir + "world/things.dat", sealed(it_store()), true)) thingsDirty = false; if (moversDirty && store(dir + "world/movers.dat", sealed(mv_store()), true)) moversDirty = false; }
 static void save_all() { ed_save(); eng_save(); it_save(); meta_save(); savedAt = now(); }
 static void lead_step() {                    // one player per area reports falls, and lends the server the ground
     static double at_ = 0; double t = now(); if (t - at_ < 0.5) return; at_ = t; if (!keeper || !peer_by(keeper) || !peer_by(keeper)->same) { keeper = 0; for (auto &q : peers) if (q.second.same && (!keeper || q.second.id < keeper)) keeper = q.second.id; todSet = t; }
@@ -169,7 +170,7 @@ static void console(std::string l) {
     if (c == "stop" || c == "quit" || c == "exit") stopping = true; else if (c == "save") { save_all(); say("saved"); } else if (c == "links") show_links(); else if (c == "newcopy") cp_renew();
     else if (c == "say") { gmsg(0, "C|" + clean(r, 200)); say("[server] " + r); }
     else if (c == "kick") { int id = atoi(r.c_str()); for (auto &q : peers) if (q.second.id == id) { T->send(q.first, pk(BYE), true); drop(q.first, ""); break; } }
-    else if (c == "players" || c == "status") { say(std::to_string(peers.size()) + " of " + std::to_string(C.players) + " players, " + std::to_string(eds.size()) + " changed blocks, " + eng_status()); say(std::to_string(things.size()) + " dropped or placed things in " + std::to_string(areas.size()) + " areas"); say(cp_status()); for (auto &q : pls) { char b[200]; Peer *p = peer_by(q.first); snprintf(b, sizeof b, "  %d  %s  %s  at %.0f, %.0f, %.0f", q.first, q.second.name.c_str(), p && p->same ? "in the world" : "not in this world", q.second.x, q.second.y, q.second.z); say(b); } }
+    else if (c == "players" || c == "status") { say(std::to_string(peers.size()) + " of " + std::to_string(C.players) + " players, " + std::to_string(eds.size()) + " changed blocks, " + eng_status()); say(std::to_string(things.size()) + " dropped or placed things in " + std::to_string(areas.size()) + " areas"); { int a = 0, v = 0; for (auto &m : movers) (m.second.kind == 'A' ? a : v)++; say(std::to_string(a) + " animals and monsters, " + std::to_string(v) + " loose pieces (felled trees and such)"); } say(cp_status()); for (auto &q : pls) { char b[200]; Peer *p = peer_by(q.first); snprintf(b, sizeof b, "  %d  %s  %s  at %.0f, %.0f, %.0f", q.first, q.second.name.c_str(), p && p->same ? "in the world" : "not in this world", q.second.x, q.second.y, q.second.z); say(b); } }
 #ifdef LOTL_TEST
     else if (c == "hash") { say("hash " + eng_hash(r)); } else if (c == "crash") eng_crash_test(); else if (c == "mem") say(eng_mem());
 #endif
