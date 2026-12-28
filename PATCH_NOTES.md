@@ -2,6 +2,36 @@
 
 Newest version first. Server builds are kept in the [builds](builds) folder and mod builds in the [mod](mod) folder. The Mod Kit is in [its own repository](https://github.com/csdave420/LOTLModKit).
 
+## Mod 0.6.3 (27 December 2026)
+
+Test build. A new way of handling dropped items, because 0.6.2 didn't fix them in the real game. Everyone who plays together should update.
+
+**Works with:** server 0.6.1 (nothing to change there), UE4SS v4.0.0.
+
+### Changed
+- **The game of the player who dropped an item decides.** It says where the item lies and when it is gone. Before, that was up to whoever stood closest, and to every game that lost the item.
+- **The other players see a copy that stays where it is put.** It can't fall or roll away by itself any more, and it follows when the original moves.
+- **A copy that disappears is made again.** The original is only removed when a player really picked it up or crafted with it.
+
+### Fixed
+- When a player hosts, the item list of a quick guest could count instead of the host's.
+
+### New
+- `multiplayer_log.txt` now says for every dropped item who dropped it, whether your game could show it, and what became of it.
+- **Ctrl+F9** makes a test item: a stick that hangs in the air in front of you for 10 seconds. It is made like the copies of other players' items, so one player can check alone whether they show up.
+
+### Good to know
+- **What was wrong:** with 0.6.2, a copy that fell through the ground or vanished in one player's game took the original with it. In the test game that gives exactly what players saw: other players' items never show up, and your own item disappears when someone walks up to it. Why the real game loses the copies is not known yet. The new log lines are there to find out.
+- If the ground under an item is dug away after the player who dropped it has left, the copy can hang in the air until the area loads again.
+- **Updating:** every player runs the updater. The server stays as it is.
+- Tested with simulated players, the real server 0.6.1 and a stand-in for the game that loses copies on purpose. Not tried in the real game yet.
+
+### Files
+| File | SHA-256 |
+| --- | --- |
+| [LOTLMultiplayer-0.6.3.zip](mod/0.6.3/LOTLMultiplayer-0.6.3.zip) | `892ffd24a0403c322291267467728fe4df4d5148cf77ee959ce66b1a8456f071` |
+| [LOTL-Update-0.6.3.zip](mod/0.6.3/LOTL-Update-0.6.3.zip), the updater with this mod in it | `42ef9d5c7d7006a43c5d8c1aa0bab6992589ba14a7e67286a58a7e2edcb506ab` |
+
 ## AMP template 1.0 (25 December 2026)
 
 A template that runs the server in the AMP web panel. The server and the mod have not changed.
