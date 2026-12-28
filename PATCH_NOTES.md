@@ -4,7 +4,7 @@ Newest version first. Server builds are kept in the [builds](builds) folder and 
 
 ## Mod 0.6.4 (27 December 2026)
 
-Test build. Fixes what is very likely the real reason that other players' items never showed up. Everyone who plays together should update.
+Test build. Fixes the reason that other players' items never showed up. Everyone who plays together should update.
 
 **Works with:** server 0.6.1 (nothing to change there), UE4SS v4.0.0.
 
@@ -19,7 +19,7 @@ Test build. Fixes what is very likely the real reason that other players' items 
 
 ### Good to know
 - **What was wrong:** the mod hands an item to the game under the name `ItemID`. The game writes that name as `ItemId`, because another part of the engine used it first. UE4SS only finds names with exactly the same capitals and gives no error, so the item number got lost and only the amount arrived.
-- **How sure this is:** a player's log from 0.6.3 shows the test item deleted within about a second, with the right amount. The stand-in game now treats names this way. In it 0.6.3 fails just like that, and 0.6.4 works. It has not been tried in the real game yet.
+- **How sure this is:** a player's log from 0.6.3 shows the test item deleted within about a second, with the right amount. The stand-in game now treats names this way. In it 0.6.3 fails just like that, and 0.6.4 works. The real game confirms it: with 0.6.4 the log says `the game writes ItemID as ItemId`, and the test item shows up. Not tried with two players in the real game yet.
 - **To check it:** load a world and press Ctrl+F9. A stick should hang in the air in front of you for 10 seconds.
 - **Everyone has to update.** A player with 0.6.3 or older does not see other players' items. With 0.6.2 or older, his game also makes them disappear for everyone.
 
