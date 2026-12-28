@@ -2,7 +2,7 @@
 
 The Mod Kit is in [its own repository](https://github.com/csdave420/LOTLModKit). The file that updates the mod is in [updater](updater).
 
-The code of server version 0.6.1.
+The code of server version 0.7.0.
 
 | File | What it does |
 | --- | --- |
@@ -12,6 +12,7 @@ The code of server version 0.6.1.
 | `sim.inc` | Sends water, sand and fire to the players. |
 | `world.inc` | Digging, building and falling structures. |
 | `items.inc` | The list of dropped and placed things, area by area. |
+| `movers.inc` | The list of animals, monsters and felled trees, and which player's game runs each of them. |
 | `worldcopy.inc` | Takes in a copy of the world, keeps it and sends it to new players. |
 | `tcp.inc` | The network connection and the password check. |
 
@@ -25,6 +26,6 @@ python -m pip install ziglang==0.17.1
 python -m ziglang c++ -target x86_64-windows-gnu -std=c++17 -O2 -s -DLOTL_SERVER -o LOTLServer.exe lotl_net.cpp -lws2_32 -liphlpapi -lwinmm -ladvapi32
 ```
 
-With this version of ziglang, the result was identical to the `LOTLServer.exe` in `builds/0.6.1`.
+With this version of ziglang, the result was identical to the `LOTLServer.exe` in `builds/0.7.0`.
 
 The code contains nothing copied from the game. It holds addresses that match one version of the game, so it needs changes after a game update.
