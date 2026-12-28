@@ -11,7 +11,7 @@
 #include <mmsystem.h>
 #include <set>
 #include <functional>
-static const char SERVER_VERSION[] = "0.7.0"; static const uint32_t KNOWN_BUILD = 0x5b269fa9;       // the game build the addresses below belong to
+static const char SERVER_VERSION[] = "0.8.0"; static const uint32_t KNOWN_BUILD = 0x5b269fa9;       // the game build the addresses below belong to
 static void say(const std::string &l) { time_t t = time(nullptr); char b[32]; strftime(b, sizeof b, "%H:%M:%S ", localtime(&t)); printf("%s%s\n", b, l.c_str()); fflush(stdout); strftime(b, sizeof b, "%Y-%m-%d %H:%M:%S ", localtime(&t)); FILE *f = fopen((dir + "server_log.txt").c_str(), "ab"); if (f) { fprintf(f, "%s%s\r\n", b, l.c_str()); fclose(f); } }
 static std::string hex(const std::string &s) { std::string o; char b[3]; for (unsigned char c : s) { snprintf(b, 3, "%02x", c); o += b; } return o; }
 static std::string slurp(const std::string &p, size_t max = 512u << 20) { std::string o; FILE *f = fopen(p.c_str(), "rb"); if (!f) return o; char b[65536]; size_t n; while ((n = fread(b, 1, sizeof b, f)) > 0 && o.size() < max) o.append(b, n); fclose(f); return o; }
@@ -63,12 +63,25 @@ struct TcpServer : Transport {
 static TcpServer net; static Transport *make_transport() { return &net; } static bool on_server() { return false; } static void drop_link() {}
 
 // ---------------------------------------------------------------- players
-struct Pl { std::string key, name; bool told = false; double x = 0, y = 0, z = 0; }; static std::map<int, Pl> pls; static long long seed = 0; static bool haveSeed = false; static double tod = -1, todSet = 0; static int keeper = 0, lastId = 0; static uint32_t srvBuild = 0, imgBuild = 0; static bool metaDirty = false;
+struct Pl { std::string key, name; bool told = false; double x = 0, y = 0, z = 0; bool chat = false; double left = 5, spoke = 0, warned = -100; }; static std::map<int, Pl> pls; static long long seed = 0; static bool haveSeed = false; static double tod = -1, todSet = 0; static int keeper = 0, lastId = 0; static uint32_t srvBuild = 0, imgBuild = 0; static bool metaDirty = false;
 static uint32_t build_id() { return srvBuild; } static void ws_world(uint64_t, long long) {}
 static Peer *peer_by(int id) { for (auto &q : peers) if (q.second.id == id) return &q.second; return nullptr; }
 static void purge_id(int id) { for (auto &t : tracks) t.second.drop(id); for (auto i = checks.begin(); i != checks.end();) if (i->second.only == id) i = checks.erase(i); else ++i; }
 static int new_id() { for (int n = 0; n < 250; n++) { lastId = lastId % 250 + 1; if (!peer_by(lastId)) break; } purge_id(lastId); return lastId; }
 static void gmsg(int id, const std::string &b, bool rel = true) { std::string f = pk(GMSG); f += (char)0; f += (char)rel; f += b; for (auto &q : peers) if (id == 0 || q.second.id == id) T->send(q.first, f, rel); }
+// Chat. A player's mod says "X|" when it can show chat, and gets "X|" back. After that "X|text" is a message to everyone, and "X|number|text" is one from
+// a player (0: from the server itself). Mods from before 0.8.0 get it as a line from the server, which they show like any other notice.
+static void chat(int from, const std::string &name, const std::string &text) {
+    say(from ? "[chat] " + name + ": " + text : "[server] " + text);
+    for (auto &o : pls) gmsg(o.first, o.second.chat ? "X|" + std::to_string(from) + "|" + text : "C|" + clean((from ? name + ": " : "") + text, 200));
+}
+static std::string chat_text(const std::string &s) { std::string t = clean(s, 800, 200); while (!t.empty() && t.back() == ' ') t.pop_back(); t.erase(0, std::min(t.find_first_not_of(' '), t.size())); return t; }
+static void on_chat(int id, Pl &q, const std::string &b) {
+    if (b.empty()) { q.chat = true; gmsg(id, "X|"); return; } std::string t = chat_text(b); if (t.empty()) return; double n = now();
+    q.left = std::min(5.0, q.left + (n - q.spoke)); q.spoke = n;                   // five messages at once, then one a second
+    if (q.left < 1) { if (n - q.warned > 3) { q.warned = n; gmsg(id, q.chat ? "X|0|You are writing too fast. That message was not sent" : "C|You are writing too fast. That message was not sent"); } return; }
+    q.left -= 1; chat(id, q.name, t);
+}
 static std::string inv_file(int id) { return dir + "inventories/" + std::to_string(seed) + "_" + hex(sha256(pls[id].key)).substr(0, 16) + ".txt"; }
 static bool inv_ok(const std::string &s) { if (s.size() > 60000) return false; for (char c : s) if (!((c >= '0' && c <= '9') || c == ',' || c == ';' || c == ':' || c == '-')) return false; return true; }
 
@@ -130,6 +143,7 @@ static void on_line(const std::string &l) {
         bool on = s == seed, was = pr->same; if (on != was) { set_same(id, on); if (on) { gmsg(id, "W|" + std::to_string(seed)); if (tod >= 0) gmsg(id, "T|" + std::to_string(tod)); if (!keeper) { keeper = id; todSet = now(); } eng_welcome(*pr); } }
         if (on != was || !q.told) { q.told = true; gmsg(id, "W|" + std::to_string(seed)); say(q.name + (on ? " is in the server's world" : " is in a DIFFERENT world (seed " + std::to_string(s) + ", the server has " + std::to_string(seed) + "). In the main menu, F8 gets them the server's world")); } return;
     }
+    if (a[0] == "X" && a.size() > 1) return on_chat(id, q, body.substr(2));
     if (!pr->same) return;
     if (a[0] == "T" && a.size() > 1 && id == keeper) { double v = atof(a[1].c_str()); if (!(v >= 0 && v <= 10000)) return; if (tod >= 0 && now() - todSet < 6 && fabs(v - tod) > 10) return; tod = v; for (auto &o : pls) if (o.first != id) gmsg(o.first, "T|" + a[1], false); return; }       // the first player's clock is everyone's clock
     if (q.key.size() != 16) return; std::string file = inv_file(id), inv = a.size() > 1 ? a[1] : "";
@@ -168,7 +182,7 @@ static void show_links() {
 static void console(std::string l) {
     while (!l.empty() && (l.back() == '\r' || l.back() == '\n' || l.back() == ' ')) l.pop_back(); size_t s = l.find(' '); std::string c = l.substr(0, s), r = s == std::string::npos ? "" : l.substr(s + 1); if (c.empty()) return;
     if (c == "stop" || c == "quit" || c == "exit") stopping = true; else if (c == "save") { save_all(); say("saved"); } else if (c == "links") show_links(); else if (c == "newcopy") cp_renew();
-    else if (c == "say") { gmsg(0, "C|" + clean(r, 200)); say("[server] " + r); }
+    else if (c == "say") { r = chat_text(r); if (!r.empty()) chat(0, "", r); }
     else if (c == "kick") { int id = atoi(r.c_str()); for (auto &q : peers) if (q.second.id == id) { T->send(q.first, pk(BYE), true); drop(q.first, ""); break; } }
     else if (c == "players" || c == "status") { say(std::to_string(peers.size()) + " of " + std::to_string(C.players) + " players, " + std::to_string(eds.size()) + " changed blocks, " + eng_status()); say(std::to_string(things.size()) + " dropped or placed things in " + std::to_string(areas.size()) + " areas"); { int a = 0, v = 0; for (auto &m : movers) (m.second.kind == 'A' ? a : v)++; say(std::to_string(a) + " animals and monsters, " + std::to_string(v) + " loose pieces (felled trees and such)"); } say(cp_status()); for (auto &q : pls) { char b[200]; Peer *p = peer_by(q.first); snprintf(b, sizeof b, "  %d  %s  %s  at %.0f, %.0f, %.0f", q.first, q.second.name.c_str(), p && p->same ? "in the world" : "not in this world", q.second.x, q.second.y, q.second.z); say(b); } }
 #ifdef LOTL_TEST
@@ -177,7 +191,7 @@ static void console(std::string l) {
     else say("commands: players, say <text>, kick <number>, save, links, newcopy, stop");
 }
 int main() {
-    { char b[MAX_PATH * 2]; GetModuleFileNameA(nullptr, b, sizeof b); dir = b; dir = dir.substr(0, dir.find_last_of("\\/") + 1); } SetConsoleTitleA("Lay of the Land server"); setvbuf(stdout, nullptr, _IONBF, 0);
+    { char b[MAX_PATH * 2]; GetModuleFileNameA(nullptr, b, sizeof b); dir = b; dir = dir.substr(0, dir.find_last_of("\\/") + 1); } SetConsoleTitleA("Lay of the Land server"); SetConsoleOutputCP(CP_UTF8); setvbuf(stdout, nullptr, _IONBF, 0);
     say(std::string("Lay of the Land dedicated server ") + SERVER_VERSION); CreateDirectoryA((dir + "world").c_str(), nullptr); CreateDirectoryA((dir + "inventories").c_str(), nullptr); settings(); T = &net; std::string err;
     if (!net.start(err)) { say(err); say("press Enter to close"); getchar(); return 1; }
     meta_load(); ed_load(); if (haveSeed) { cp_load(); it_load(); } if (haveSeed) say("world loaded: seed " + std::to_string(seed) + ", " + std::to_string(eds.size()) + " changed blocks, " + cp_status()); else say("new server: the first player to join decides which world this is"); eng_find(); show_links();

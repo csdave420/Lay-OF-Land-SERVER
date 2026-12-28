@@ -237,7 +237,20 @@ static double now() {
     timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec * 1e-9;
 #endif
 }
-static std::string clean(const std::string &s, size_t max) { std::string o; for (unsigned char c : s) { if (o.size() >= max) break; if (c >= 32 && c != 127) o += (char)c; } return o; }
+// Text from others: no control characters, and never half a letter or bytes that are no UTF-8 at all. UE4SS turns text into the game's own kind with a
+// function that throws at those. "letters" limits the length in letters, "max" in bytes.
+static int utf8_len(const std::string &s, size_t i) {
+    unsigned char c = s[i]; int n = c < 0x80 ? 1 : c >= 0xc2 && c < 0xe0 ? 2 : c >= 0xe0 && c < 0xf0 ? 3 : c >= 0xf0 && c < 0xf5 ? 4 : 0; if (!n || i + n > s.size()) return 0;
+    for (int k = 1; k < n; k++) if (((unsigned char)s[i + k] & 0xc0) != 0x80) return 0;
+    unsigned char d = n > 1 ? s[i + 1] : 0; return (c == 0xe0 && d < 0xa0) || (c == 0xed && d > 0x9f) || (c == 0xf0 && d < 0x90) || (c == 0xf4 && d > 0x8f) ? 0 : n;
+}
+static std::string clean(const std::string &s, size_t max, size_t letters = (size_t)-1) {
+    std::string o; for (size_t i = 0; i < s.size() && letters;) {
+        int n = utf8_len(s, i); if (!n) { i++; continue; } if (o.size() + n > max) break; unsigned char c = s[i], d = n > 1 ? s[i + 1] : 0, e = n > 2 ? s[i + 2] : 0;
+        bool bad = c < 32 || c == 127 || (c == 0xc2 && d < 0xa0) || (c == 0xe2 && d == 0x80 && (e == 0x8e || e == 0x8f || (e >= 0xa8 && e <= 0xae))) || (c == 0xe2 && d == 0x81 && e >= 0xa6 && e <= 0xa9) || (c == 0xef && d == 0xbb && e == 0xbf);      // also signs that turn the writing direction around
+        if (!bad) { o.append(s, i, n); letters--; } i += n;
+    } return o;
+}
 static void game(const std::string &l) { toGame.push_back(l); }
 static std::string pk(Kind k) { return std::string(1, (char)k); }
 static void put16(std::string &s, unsigned v) { s += (char)(v >> 8); s += (char)v; }
