@@ -2,6 +2,33 @@
 
 Newest version first. Server builds are kept in the [builds](builds) folder and mod builds in the [mod](mod) folder. The Mod Kit is in [its own repository](https://github.com/csdave420/LOTLModKit).
 
+## Mod 0.6.4 (27 December 2026)
+
+Test build. Fixes what is very likely the real reason that other players' items never showed up. Everyone who plays together should update.
+
+**Works with:** server 0.6.1 (nothing to change there), UE4SS v4.0.0.
+
+### Fixed
+- **Items dropped by other players**, and **items other players hold**. Every copy the mod made arrived in the game as item number 0, and the game deletes such an item at once.
+- **Your own dropped item disappearing when someone comes near.** Up to 0.6.2, the other player's game reported the item as gone after deleting its copy.
+- **Chest contents** changed by other players, and **restoring your inventory** with Ctrl+F8, went the same way and are fixed too.
+
+### Changed
+- After handing over an item, the mod checks that the right one arrived. If not, it tries a second way and writes that to `multiplayer_log.txt`.
+- If the test item (Ctrl+F9) disappears, a message on the screen says so.
+
+### Good to know
+- **What was wrong:** the mod hands an item to the game under the name `ItemID`. The game writes that name as `ItemId`, because another part of the engine used it first. UE4SS only finds names with exactly the same capitals and gives no error, so the item number got lost and only the amount arrived.
+- **How sure this is:** a player's log from 0.6.3 shows the test item deleted within about a second, with the right amount. The stand-in game now treats names this way. In it 0.6.3 fails just like that, and 0.6.4 works. It has not been tried in the real game yet.
+- **To check it:** load a world and press Ctrl+F9. A stick should hang in the air in front of you for 10 seconds.
+- **Everyone has to update.** A player with 0.6.3 or older does not see other players' items. With 0.6.2 or older, his game also makes them disappear for everyone.
+
+### Files
+| File | SHA-256 |
+| --- | --- |
+| [LOTLMultiplayer-0.6.4.zip](mod/0.6.4/LOTLMultiplayer-0.6.4.zip) | `6a985dd29db2bf96fd2558cf3b3ee57b6e4daf22d4f68b1c5a5b4978537391f1` |
+| [LOTL-Update-0.6.4.zip](mod/0.6.4/LOTL-Update-0.6.4.zip), the updater with this mod in it | `81fa5d6645f90cee466c4aa86080e29e2948e971865d9390f6f17f3543f55ded` |
+
 ## Mod 0.6.3 (27 December 2026)
 
 Test build. A new way of handling dropped items, because 0.6.2 didn't fix them in the real game. Everyone who plays together should update.
