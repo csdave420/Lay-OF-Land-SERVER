@@ -2,6 +2,37 @@
 
 Newest version first. Server builds are kept in the [builds](builds) folder and mod builds in the [mod](mod) folder. The Mod Kit is in [its own repository](https://github.com/csdave420/LOTLModKit).
 
+## Server 0.8.0 and mod 0.8.0 (28 December 2026)
+
+Test build. **Players can now write to each other with a text chat.** The chat has not been tried in the real game yet.
+
+**Works with:** UE4SS v4.0.0. The chat needs server 0.8.0 and mod 0.8.0. Older mods can still join the new server: they show chat messages as notices, but can't write. The new mod still works with older servers, without the chat.
+
+### New
+- **Text chat.** Press T, type, press Enter to send. Escape closes the line without sending. Messages show at the bottom left for 12 seconds, and T shows the last eight again.
+- While you type, the keys and the mouse do nothing in the game, so your character stands still.
+- It also works when a player hosts instead of a server.
+- **The server window shows the chat.** `say <text>` answers, and the players see it in their chat. AMP reads the player's name and message from that line.
+- **`chat_key=T`** in the mod's `settings.txt` is the key that opens the chat. `chat_key=no` switches it off.
+
+### Fixed
+- Text from other players, names included, is now always cut between two letters. A long name with accents or symbols could be cut in the middle of a letter, which the game can't read.
+
+### Good to know
+- T does nothing while another window of the game is open, or while you aim or sleep.
+- Everyone on the server can read everything, and the server keeps the messages in `server_log.txt`.
+- A message has up to 200 letters. A player can send five at once, then about one a second.
+- If the chat window can't be made in your game, messages show as notices instead and `multiplayer_log.txt` says why.
+- All tests pass in a stand-in for the game, with several players, old versions and broken text.
+- Shared trees, animals and monsters from 0.7.0 are unchanged, and have not been tried by two players yet.
+
+### Files
+| File | SHA-256 |
+| --- | --- |
+| [LOTLServer-0.8.0.zip](builds/0.8.0/LOTLServer-0.8.0.zip) | `ad27e984c5005dd41e1265f179001555ef5d5dfc4dabb5246dedc18b83728ada` |
+| [LOTLMultiplayer-0.8.0.zip](mod/0.8.0/LOTLMultiplayer-0.8.0.zip) | `616a778e919e876e74d2abd24a159f547db260a9a46cbf7493642dde65da1620` |
+| [LOTL-Update-0.8.0.zip](mod/0.8.0/LOTL-Update-0.8.0.zip), the updater with this mod in it | `d017f11c32272e11d23bd218c1d072e15c46c23e4b19abf009874694d806d75c` |
+
 ## Server 0.7.0 and mod 0.7.0 (28 December 2026)
 
 Test build. **Felled trees, animals and monsters are now shared between players**, with the server in charge. None of this has been tried in the real game yet, so back up your saves first.
