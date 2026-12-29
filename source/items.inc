@@ -5,15 +5,19 @@
 //   to the server:  R|area  U|area  F|area  B/X/N|token|area|thing  G|id|taken  M|id|area|place  S|id|state  C|id|slot|content
 //   to a player:    A|area  L|area  E/N|id|area|thing|live|home  C|...  T|area|kind|item|x|y|z  F|area|strict  I|token|id  G|id  M|...  S|...  D|id
 //   thing = kind (P lying around, B placed)|item|x|y|z|pitch|yaw|roll|state
+// Furniture, barrels, crates and the like (kind R) are small worlds of blocks: they can be pushed, thrown and cut to pieces. They have a list of their own for
+// each area, under the area's number + 400. Whoever does not know them never asks for one, so mods and servers from before 0.9.0 still work together.
+//   both ways:      V|id|place  it is being moved right now          to a player: W|area  somebody is reading it out, wait
 struct Thing { int r = 0; char kind = 'P'; int item = 0; std::string pos, st, inv; std::map<int, std::string> slot; double x[3] = {0}, home[3] = {0}; bool live = false; double t = 0; };
 struct Gone { char kind; int item; double x[3]; };
 struct Area { int st = 0, from = -1; double t = 0; std::set<int> subs, wait; std::map<int, double> listed; std::vector<Gone> gone; std::set<uint32_t> ids; };      // st: 0 unknown, 1 somebody is reading it out, 2 known
-static std::map<uint32_t, Thing> things; static std::map<int, Area> areas; static uint32_t thingId = 0; static bool thingsDirty = false; static const int NOBODY = -1;
+static std::map<uint32_t, Thing> things; static std::map<int, Area> areas; static uint32_t thingId = 0; static bool thingsDirty = false; static const int NOBODY = -1, LAYER = 400, AREAS = 799;
 static std::map<int, std::string> itOut;       // lines waiting for each player. 0 is the host's own game
 static std::vector<std::string> cut(const std::string &s, char c, size_t max = 64) { std::vector<std::string> v; size_t p = 0; while (v.size() + 1 < max) { size_t e = s.find(c, p); if (e == std::string::npos) break; v.push_back(s.substr(p, e - p)); p = e + 1; } v.push_back(s.substr(p)); return v; }
 static bool whole(const std::string &s, long long lo, long long hi, long long &v) { if (s.empty() || s.size() > 18) return false; for (size_t i = 0; i < s.size(); i++) if (!(s[i] >= '0' && s[i] <= '9') && !(i == 0 && s[i] == '-' && s.size() > 1)) return false; v = strtoll(s.c_str(), nullptr, 10); return v >= lo && v <= hi; }
 static bool real(const std::string &s, double lim, double &v) { if (s.empty() || s.size() > 24) return false; for (char c : s) if (!((c >= '0' && c <= '9') || c == '-' || c == '+' || c == '.' || c == 'e' || c == 'E')) return false; char *e; v = strtod(s.c_str(), &e); return !*e && v == v && v >= -lim && v <= lim; }
 static bool word(const std::string &s, size_t max) { if (s.size() > max) return false; for (char c : s) if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || strchr(",;:.%-_+", c))) return false; return s.find('\0') == std::string::npos; }
+static bool fits(char kind, long long r) { return kind == 'R' ? r >= LAYER : r < LAYER; }
 static double far2(const double *a, const double *b) { double d = 0; for (int i = 0; i < 3; i++) d += (a[i] - b[i]) * (a[i] - b[i]); return d; }
 static std::string it_num(double v) { char b[40]; snprintf(b, sizeof b, "%.1f", v); return b; }
 static void it_say(int id, const std::string &l) { std::string &s = itOut[id]; s += l; s += '\n'; }
@@ -51,11 +55,11 @@ static void it_from(int id, const std::string &l) {
     if (l[0] == 'm') { mv_from(id, l); return; }
     auto f = cut(l, '|'); const std::string &c = f[0]; long long r, n, v; double t = now(); if (f.size() < 2) return;
     if (c == "R" || c == "U" || c == "F") {
-        if (!whole(f[1], 0, 399, r)) return; if (c == "U") { it_unsub(id, (int)r); return; } Area &a = areas[(int)r];
+        if (!whole(f[1], 0, AREAS, r)) return; if (c == "U") { it_unsub(id, (int)r); return; } Area &a = areas[(int)r];
         if (c == "F") { if (a.st == 1 && a.from == id) it_known((int)r); else if (a.st == 2) it_list(id, (int)r); return; }
-        if (a.st == 2) it_list(id, (int)r); else if (!(a.st == 1 && a.from == id)) { a.wait.insert(id); if (a.st == 0) it_ask((int)r); } else it_say(id, "A|" + f[1]);
+        if (a.st == 2) it_list(id, (int)r); else if (!(a.st == 1 && a.from == id)) { a.wait.insert(id); if (a.st == 0) it_ask((int)r); if (r >= LAYER && a.from != id) it_say(id, "W|" + f[1]); } else it_say(id, "A|" + f[1]);
     } else if (c == "B" || c == "X" || c == "N") {            // B: reading out an area. X: only this player had it. N: just dropped or placed
-        Thing q; if (f.size() != 12 || !whole(f[1], 1, 1LL << 40, n) || !whole(f[2], 0, 399, r) || f[3].size() != 1 || !strchr("PB", f[3][0]) || !whole(f[4], 1, 1000000, v) || !it_pos(f, 5, q.x, q.pos) || !word(f[11], 3000)) return;
+        Thing q; if (f.size() != 12 || !whole(f[1], 1, 1LL << 40, n) || !whole(f[2], 0, AREAS, r) || f[3].size() != 1 || !strchr("PBR", f[3][0]) || !fits(f[3][0], r) || !whole(f[4], 1, 1000000, v) || !it_pos(f, 5, q.x, q.pos) || !word(f[11], f[3][0] == 'R' ? 20000 : 3000)) return;
         if (nowhere(q.x)) { it_say(id, "I|" + f[1] + "|0"); return; }
         Area &a = areas[(int)r]; q.r = (int)r; q.kind = f[3][0]; q.item = (int)v; q.st = f[11]; q.live = c == "N"; q.t = t; memcpy(q.home, q.x, sizeof q.x);
         if (things.size() >= 100000 || a.ids.size() >= 8000 || (a.st != 2 && !(a.st == 1 && a.from == id))) { it_say(id, "I|" + f[1] + "|0"); return; }
@@ -63,12 +67,13 @@ static void it_from(int id, const std::string &l) {
         uint32_t i = ++thingId; things[i] = q; a.ids.insert(i); it_say(id, "I|" + f[1] + "|" + std::to_string(i)); if (a.st == 2) it_all((int)r, "N|" + it_line(i, q), id); thingsDirty = true;
     } else {
         if (!whole(f[1], 1, UINT32_MAX, n)) return; auto i = things.find((uint32_t)n); Thing *q = i == things.end() ? nullptr : &i->second;
-        if (c == "G") { if (!q) { if (f.size() > 2 && f[2] == "1") it_say(id, "D|" + f[1]); return; } int ar = q->r; it_bury(areas[ar], *q); areas[ar].ids.erase((uint32_t)n); things.erase(i); it_all(ar, "G|" + f[1], id); thingsDirty = true; return; }
+        if (c == "G") { if (!q) { if (f.size() > 2 && f[2] == "1") it_say(id, "D|" + f[1]); return; } int ar = q->r; it_bury(areas[ar], *q); areas[ar].ids.erase((uint32_t)n); things.erase(i); it_all(ar, "G|" + f[1] + (ar >= LAYER && f.size() > 2 && f[2] == "2" ? "|2" : ""), id); thingsDirty = true; return; }      // 2: it blew up or was broken
         if (!q) return;
-        if (c == "M") {
-            double x[3]; std::string pos; if (f.size() != 9 || !whole(f[2], 0, 399, r) || !it_pos(f, 3, x, pos)) return; if (nowhere(x)) { it_from(id, "G|" + f[1] + "|0"); return; } memcpy(q->x, x, sizeof x); q->pos = pos; int was = q->r; thingsDirty = true;
-            if (was != r) { Area &a = areas[was], &b = areas[(int)r]; a.ids.erase((uint32_t)n); b.ids.insert((uint32_t)n); q->r = (int)r; for (int s : b.subs) if (s != id && !a.subs.count(s)) it_say(s, "N|" + it_line((uint32_t)n, *q)); it_all(was, l, id); } else it_all(was, l, id);
-        } else if (c == "S") { if (f.size() != 3 || !word(f[2], 3000)) return; q->st = f[2]; it_all(q->r, l, id); thingsDirty = true; }
+        if (c == "V") { double x[3]; std::string pos; if (q->kind != 'R' || f.size() != 8 || !it_pos(f, 2, x, pos) || nowhere(x)) return; if (area_at(x) == q->r - LAYER) { memcpy(q->x, x, sizeof x); q->pos = pos; } it_all(q->r, l, id); }
+        else if (c == "M") {
+            double x[3]; std::string pos; if (f.size() != 9 || !whole(f[2], 0, AREAS, r) || !fits(q->kind, r) || !it_pos(f, 3, x, pos)) return; if (nowhere(x)) { it_from(id, "G|" + f[1] + "|0"); return; } memcpy(q->x, x, sizeof x); q->pos = pos; int was = q->r; thingsDirty = true;
+            if (was != r) { Area &a = areas[was], &b = areas[(int)r]; a.ids.erase((uint32_t)n); b.ids.insert((uint32_t)n); q->r = (int)r; for (int s : b.subs) if (s != id && !a.subs.count(s)) it_say(s, "N|" + it_line((uint32_t)n, *q)); } it_all(was, l, q->kind == 'R' ? NOBODY : id);      // props can be moved by two players at once. Everybody, the sender too, ends with the place that came last
+        } else if (c == "S") { if (f.size() != 3 || !word(f[2], q->kind == 'R' ? 20000 : 3000)) return; q->st = f[2]; it_all(q->r, l, id); thingsDirty = true; }
         else if (c == "C") {                   // one slot, or * for the whole content
             if (f.size() != 4 || !word(f[3], 30000)) return; if (f[2] == "*") { std::map<int, std::string> m; if (!f[3].empty()) for (auto &s : cut(f[3], ';', 1000)) { size_t k = s.find(','); if (k == std::string::npos || !whole(s.substr(0, k), 0, 500, v)) return; m[(int)v] = s.substr(k + 1); } if (m.empty()) m[0] = ""; q->slot.swap(m); }
             else { if (!whole(f[2], 0, 500, v) || f[3].size() > 300 || f[3].find(';') != std::string::npos) return; q->slot[(int)v] = f[3]; } it_all(q->r, l, id); thingsDirty = true; }
@@ -96,9 +101,9 @@ static int it_repair() {
 static bool it_restore(const std::string &d) {
     it_clear(); auto ls = cut(d, '\n', SIZE_MAX); long long v, r; auto h = cut(ls[0], '|'); if (h.size() != 2 || h[0] != "LOTLTHINGS1" || !whole(h[1], 0, UINT32_MAX, v)) return false; thingId = (uint32_t)v;
     for (auto &l : ls) { auto f = cut(l, '|');
-        if (f[0] == "K" && f.size() == 2 && whole(f[1], 0, 399, r)) areas[(int)r].st = 2;
-        else if (f[0] == "T" && f.size() == 7 && whole(f[1], 0, 399, r) && f[2].size() == 1 && whole(f[3], 1, 1000000, v)) { Gone g{f[2][0], (int)v, {0}}; if (real(f[4], 1e7, g.x[0]) && real(f[5], 1e7, g.x[1]) && real(f[6], 1e7, g.x[2])) areas[(int)r].gone.push_back(g); }
-        else if (f[0] == "E" && f.size() == 16) { Thing q; long long id; if (!whole(f[1], 1, UINT32_MAX, id) || !whole(f[2], 0, 399, r) || f[3].size() != 1 || !whole(f[4], 1, 1000000, v) || !it_pos(f, 5, q.x, q.pos)) continue; q.r = (int)r; q.kind = f[3][0]; q.item = (int)v; q.st = f[11]; q.live = f[12] == "1"; for (int i = 0; i < 3; i++) real(f[13 + i], 1e7, q.home[i]); things[(uint32_t)id] = q; areas[(int)r].ids.insert((uint32_t)id); thingId = std::max(thingId, (uint32_t)id); }
+        if (f[0] == "K" && f.size() == 2 && whole(f[1], 0, AREAS, r)) areas[(int)r].st = 2;
+        else if (f[0] == "T" && f.size() == 7 && whole(f[1], 0, AREAS, r) && f[2].size() == 1 && whole(f[3], 1, 1000000, v)) { Gone g{f[2][0], (int)v, {0}}; if (real(f[4], 1e7, g.x[0]) && real(f[5], 1e7, g.x[1]) && real(f[6], 1e7, g.x[2])) areas[(int)r].gone.push_back(g); }
+        else if (f[0] == "E" && f.size() == 16) { Thing q; long long id; if (!whole(f[1], 1, UINT32_MAX, id) || !whole(f[2], 0, AREAS, r) || f[3].size() != 1 || !fits(f[3][0], r) || !whole(f[4], 1, 1000000, v) || !it_pos(f, 5, q.x, q.pos)) continue; q.r = (int)r; q.kind = f[3][0]; q.item = (int)v; q.st = f[11]; q.live = f[12] == "1"; for (int i = 0; i < 3; i++) real(f[13 + i], 1e7, q.home[i]); things[(uint32_t)id] = q; areas[(int)r].ids.insert((uint32_t)id); thingId = std::max(thingId, (uint32_t)id); }
         else if (f[0] == "C" && f.size() == 3 && whole(f[1], 1, UINT32_MAX, v) && things.count((uint32_t)v)) { auto &m = things[(uint32_t)v].slot; m[0] = ""; if (!f[2].empty()) for (auto &s : cut(f[2], ';', 1000)) { size_t k = s.find(','); if (k != std::string::npos && whole(s.substr(0, k), 0, 500, r)) m[(int)r] = s.substr(k + 1); } }
     }
     return true;
