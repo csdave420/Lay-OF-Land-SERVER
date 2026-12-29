@@ -2,6 +2,58 @@
 
 Newest version first. Server builds are kept in the [builds](builds) folder and mod builds in the [mod](mod) folder. The Mod Kit is in [its own repository](https://github.com/csdave420/LOTLModKit).
 
+## Server 0.12.0 and mod 0.12.0 (29 December 2026)
+
+Test build. **The server can now have the real game working for it.** A hidden copy of Lay of the Land joins the server, works out animals, monsters, trees, bombs and explosions, and the players' games only show the result.
+
+A long test run of the hidden game alone passed in the real game, with and without a graphics card. Playing together on a server with it has only been tested in a stand-in for the game so far.
+
+**Works with:** UE4SS v4.0.0. The hidden game needs server 0.12.0 and mod 0.12.0. Players need mod 0.12.0 to be looked after by it. Someone with an older mod can still join, and their own game goes on working things out around them as before. Without a hidden game, everything works as in 0.11.0.
+
+### New: the server's own game
+- **Animals and monsters** live and think in the hidden game. They go for every player it looks after, not only for one of them.
+- **Everyone sees monsters strike and shoot.** Before, only the player whose game ran the monster saw that.
+- **Damage from monsters, arrows and explosions** is worked out there and sent to the player. Armour and shields still count in the player's own game. Poison and the like come along too.
+- **Felled trees and other loose pieces** fall there, and end up in the same place for all.
+- **Bombs, molotovs and gas bombs** are handed over to it as soon as they are thrown, and go off there.
+- **Up to four players** are looked after, however far apart they are. With more, the others' games do the work around themselves.
+- **Nobody sees it and it takes no player's place.** With nobody online it stands still, and so does the clock.
+- **If it stops or hangs,** the players' games take over within about 15 seconds, and it is started again by itself.
+- **It never takes what a player dropped.** Things you drop are only picked up when a player presses the key.
+
+### How to set it up
+It needs a Windows 10 or 11 PC with the game, UE4SS, this mod, and about 12 GB of free memory. **A graphics card is not needed.** It also needs Steam, signed in with an account of its own that owns the game, because an account can only run one game at a time. It can be the server PC or another one.
+
+1. Update the server and start it once. It writes `SERVER_GAME_LINK.txt` in its folder.
+2. On the PC for the hidden game, double-click `RUN-SERVER-GAME.bat` in the mod's folder, `LayOfTheLand\Binaries\Win64\ue4ss\Mods\LOTLMultiplayer`, and paste the link from that file.
+3. Leave the window open. Press S in it to stop the hidden game.
+
+The server must already have a world, because the hidden game gets it from there. Keep the link private: whoever has it can act as the server's game.
+
+### What each player's own game still does
+- Your own movement, hunger, falling and drowning, and what is in your bag.
+- How hard your weapon hits. The hit is then taken off the animal's health on the server.
+- Bosses and their helpers, tamed pets, a horse you ride, boomerangs and shurikens.
+- Harm from burning oil, gas and acid, which already came from the shared world.
+
+### Also changed
+- A felled tree or loose piece that changes hands while it falls keeps its speed.
+- Attacks of animals that another game runs can't hurt you twice.
+
+### Good to know
+- With a graphics card, the start file uses it if it has 2 GB or more. `mode=nographics` in `SERVER-GAME.txt` switches that off, `mode=graphics` always uses it.
+- The server's log says when its game comes and goes. The hidden game's own `multiplayer_log.txt` says whom it looks after, who was hit, and every five minutes how it is doing.
+- Make a copy of the server's `world` and `inventories` folders before you update. The saved world itself has not changed, so you can go back to 0.11.0.
+- Playing together was tested in a stand-in for the game, with up to six players, older versions, a wrong link, two hidden games at once, one that hangs, a server that restarts, and bad data.
+- Not solved yet, also in 0.11.0: in long tests with hundreds of random changes, one piece of furniture sometimes had a few blocks more in one game than in another.
+
+### Files
+| File | SHA-256 |
+| --- | --- |
+| [LOTLServer-0.12.0.zip](builds/0.12.0/LOTLServer-0.12.0.zip) | `2690cf56aee2d3f71fb13d6ab3377af804a3734485a558037af0133f609a7c87` |
+| [LOTLMultiplayer-0.12.0.zip](mod/0.12.0/LOTLMultiplayer-0.12.0.zip) | `89df9e54d5c0f7bfb0d987372a24fa1fbc25815d7cf93e722a7d71e19bdebd53` |
+| [LOTL-Update-0.12.0.zip](mod/0.12.0/LOTL-Update-0.12.0.zip), the updater with this mod in it | `68148b765b2c98190ea671fd35aad55694ba9f0f52e0ae94e5ebf3742d50126b` |
+
 ## Server 0.11.0 and mod 0.11.0 (29 December 2026)
 
 Test build. **Bombs, molotovs and gas bombs now go through the server**, so everyone sees them fly and go off. This has not been tried in the real game yet.
