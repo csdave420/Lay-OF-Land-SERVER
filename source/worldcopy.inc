@@ -227,7 +227,7 @@ static void wc_step() {
     for (auto &q : net.c) if (q.second.ok && !q.second.closeAt && !peers.count(q.first) && !feeds.count(q.first) && t - q.second.t0 > 60 && !q.second.p.waiting()) q.second.closeAt = t + 0.1;      // connected, but neither playing nor downloading
     if (up.st && (!peers.count(up.from) || t - up.t > (up.st == 1 ? 400 : 60))) up_end(peers.count(up.from) ? "no answer" : "they left");
     for (auto i = canCopy.begin(); i != canCopy.end();) if (net.c.count(*i)) ++i; else i = canCopy.erase(i);
-    if ((cp.have && !cpRenew) || up.st || !haveSeed) return; Addr best = 0; int id = 0; for (auto &q : peers) if (q.second.same && canCopy.count(q.first) && t - upTried[q.first] > (upTried[q.first] ? 600 : 0) && (!best || q.second.id == keeper || (id != keeper && q.second.id < id))) { best = q.first; id = q.second.id; }
+    if ((cp.have && !cpRenew) || up.st || !haveSeed) return; Addr best = 0; int id = 0; for (auto &q : peers) if (q.second.same && q.second.id != calcId && canCopy.count(q.first) && t - upTried[q.first] > (upTried[q.first] ? 600 : 0) && (!best || q.second.id == keeper || (id != keeper && q.second.id < id))) { best = q.first; id = q.second.id; }
     if (best) { upTried[best] = t; up.from = best; up.st = 1; up.t = t; say("asking " + peers[best].name + "'s game for a copy of the world, so that new players can get it from here"); wc_to(best, "w"); }
 }
 static void cp_renew() { if (up.st) { say("a copy is already on its way"); return; } bool any = false; for (auto &q : peers) any |= q.second.same && canCopy.count(q.first); if (!any) { say("nobody who has the world is online. The old copy stays"); return; } cpRenew = true; upTried.clear(); say("the copy of the world will be replaced by a new one"); }

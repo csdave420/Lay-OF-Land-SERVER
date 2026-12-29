@@ -36,14 +36,15 @@ static void th_left(int id) {                  // the thrower is gone: somebody 
         q.own = best; if (best < 0) { th_end(i, "x", -1); continue; } q.has.erase(best); q.seen = now(); it_say(best, "tO|" + std::to_string(i) + "|" + th_place(q)); th_log(th_kind(q) + " #" + std::to_string(i) + ": its thrower is gone, " + th_name(best) + "'s game goes on with it");
     }
 }
+static bool cg_throws(int id, const std::string &cls);
 static void th_from(int id, const std::string &l) {
     auto f = cut(l, '|', 16); const std::string &c = f[0]; long long n, item; double t = now(); if (f.size() < 2) return; if (c == "tR") { thrownOk.insert(id); it_say(id, "tW|1"); return; } if (!thrownOk.count(id)) return;
     if (c == "tN") {
         Thrown q; if (f.size() != 10 || !whole(f[1], 1, 1LL << 40, n)) return; auto &w = thrownWhen[id]; while (!w.empty() && t - w.front() > 5) w.pop_front(); int mine = 0; for (auto &o : thrown) mine += o.second.own == id;
         bool fine = whole(f[2], 0, 1000000, item) && !f[3].empty() && word(f[3], 60) && f[3].find_first_of(",;:.%-+") == std::string::npos && th_read(f, 4, q.x, q.v) && !th_away(id, q.x, EARSHOT) && w.size() < 60 && mine < 60 && thrown.size() < 2000; if (!fine) { it_say(id, "tI|" + f[1] + "|0"); return; }
         w.push_back(t); q.by = q.own = id; q.item = (int)item; q.cls = f[3]; q.born = q.seen = t; for (int p : thrownOk) if (p != id && !th_away(p, q.x, EARSHOT)) q.has.insert(p);
-        uint32_t i = ++thrownId; thrown[i] = q; it_say(id, "tI|" + f[1] + "|" + std::to_string(i)); th_all(q, "tE|" + std::to_string(i) + "|" + std::to_string(id) + "|" + f[2] + "|" + q.cls + "|" + th_place(q));
-        th_log(th_kind(q) + " #" + std::to_string(i) + " thrown in " + th_name(id) + "'s game, shown to " + std::to_string(q.has.size()) + (q.has.size() == 1 ? " other player" : " other players")); return;
+        bool over = cg_throws(id, q.cls) && q.has.count(calcId); uint32_t i = ++thrownId; thrown[i] = q; it_say(id, "tI|" + f[1] + "|" + std::to_string(i)); th_all(q, "tE|" + std::to_string(i) + "|" + std::to_string(id) + "|" + f[2] + "|" + q.cls + "|" + th_place(q));
+        th_log(th_kind(q) + " #" + std::to_string(i) + " thrown in " + th_name(id) + "'s game, shown to " + std::to_string(q.has.size()) + (q.has.size() == 1 ? " other player" : " other players")); if (over) { Thrown &o = thrown[i]; o.own = calcId; o.has.erase(calcId); o.has.insert(id); it_say(id, "tH|" + std::to_string(i)); it_say(calcId, "tO|" + std::to_string(i) + "|" + th_place(o)); } return;
     }
     if (!whole(f[1], 1, UINT32_MAX, n)) return; auto i = thrown.find((uint32_t)n); if (i == thrown.end() || i->second.own != id) return; Thrown &q = i->second; double x[3], v[3];
     if (c == "tM") { if (f.size() != 8 || !th_read(f, 2, x, v) || far2(x, q.x) > 1e8) return; memcpy(q.x, x, sizeof x); memcpy(q.v, v, sizeof v); q.seen = t; th_all(q, "tM|" + f[1] + "|" + th_place(q)); }

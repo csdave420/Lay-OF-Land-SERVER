@@ -12,6 +12,7 @@ struct Thing { int r = 0; char kind = 'P'; int item = 0; std::string pos, st, in
 struct Gone { char kind; int item; double x[3]; };
 struct Area { int st = 0, from = -1; double t = 0; std::set<int> subs, wait; std::map<int, double> listed; std::vector<Gone> gone; std::set<uint32_t> ids; };      // st: 0 unknown, 1 somebody is reading it out, 2 known
 static std::map<uint32_t, Thing> things; static std::map<int, Area> areas; static uint32_t thingId = 0; static bool thingsDirty = false; static const int NOBODY = -1, LAYER = 400, AREAS = 799;
+static int calcId = -1;                      // the server's own running game, see calc.inc
 static std::map<int, std::string> itOut;       // lines waiting for each player. 0 is the host's own game
 static std::vector<std::string> cut(const std::string &s, char c, size_t max = 64) { std::vector<std::string> v; size_t p = 0; while (v.size() + 1 < max) { size_t e = s.find(c, p); if (e == std::string::npos) break; v.push_back(s.substr(p, e - p)); p = e + 1; } v.push_back(s.substr(p)); return v; }
 static bool whole(const std::string &s, long long lo, long long hi, long long &v) { if (s.empty() || s.size() > 18) return false; for (size_t i = 0; i < s.size(); i++) if (!(s[i] >= '0' && s[i] <= '9') && !(i == 0 && s[i] == '-' && s.size() > 1)) return false; v = strtoll(s.c_str(), nullptr, 10); return v >= lo && v <= hi; }
@@ -50,9 +51,9 @@ static int area_at(const double *x) { int a = (int)std::floor(x[0] / 10240) + 10
 static void it_bury(Area &a, const Thing &t) {   // remembered, so that an old copy of the world does not bring it back
     for (const double *p : {t.x, t.home}) { bool have = false; for (auto &g : a.gone) if (g.kind == t.kind && g.item == t.item && far2(g.x, p) < 25) have = true; if (have) continue; if (a.gone.size() >= 600) a.gone.erase(a.gone.begin()); a.gone.push_back({t.kind, t.item, {p[0], p[1], p[2]}}); }
 }
-static void mv_from(int id, const std::string &l); static void th_from(int id, const std::string &l); static void mv_left(int id); static void mv_clear(); static void mv_step();
+static void cg_from(int id, const std::string &l); static void mv_from(int id, const std::string &l); static void th_from(int id, const std::string &l); static void mv_left(int id); static void mv_clear(); static void mv_step();
 static void it_from(int id, const std::string &l) {
-    if (l[0] == 'm') { mv_from(id, l); return; } if (l[0] == 't') { th_from(id, l); return; }
+    if (l[0] == 'm') { mv_from(id, l); return; } if (l[0] == 't') { th_from(id, l); return; } if (l[0] == 'z') { cg_from(id, l); return; }
     auto f = cut(l, '|'); const std::string &c = f[0]; long long r, n, v; double t = now(); if (f.size() < 2) return;
     if (c == "R" || c == "U" || c == "F") {
         if (!whole(f[1], 0, AREAS, r)) return; if (c == "U") { it_unsub(id, (int)r); return; } Area &a = areas[(int)r];
@@ -67,6 +68,7 @@ static void it_from(int id, const std::string &l) {
         uint32_t i = ++thingId; things[i] = q; a.ids.insert(i); it_say(id, "I|" + f[1] + "|" + std::to_string(i)); if (a.st == 2) it_all((int)r, "N|" + it_line(i, q), id); thingsDirty = true;
     } else {
         if (!whole(f[1], 1, UINT32_MAX, n)) return; auto i = things.find((uint32_t)n); Thing *q = i == things.end() ? nullptr : &i->second;
+        if (c == "G" && id == calcId && q && q->live && f.size() > 2 && f[2] == "1") { it_say(id, "N|" + it_line((uint32_t)n, *q)); return; }      // what a player dropped is for players. The server's own game never takes it
         if (c == "G") { if (!q) { if (f.size() > 2 && f[2] == "1") it_say(id, "D|" + f[1]); return; } int ar = q->r; it_bury(areas[ar], *q); areas[ar].ids.erase((uint32_t)n); things.erase(i); it_all(ar, "G|" + f[1] + (ar >= LAYER && f.size() > 2 && f[2] == "2" ? "|2" : ""), id); thingsDirty = true; return; }      // 2: it blew up or was broken
         if (!q) return;
         if (c == "V") { double x[3]; std::string pos; if (q->kind != 'R' || f.size() != 8 || !it_pos(f, 2, x, pos) || nowhere(x)) return; if (area_at(x) == q->r - LAYER) { memcpy(q->x, x, sizeof x); q->pos = pos; } it_all(q->r, l, id); }
