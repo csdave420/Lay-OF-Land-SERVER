@@ -2,6 +2,39 @@
 
 Newest version first. Server builds are kept in the [builds](builds) folder and mod builds in the [mod](mod) folder. The Mod Kit is in [its own repository](https://github.com/csdave420/LOTLModKit).
 
+## Server 0.11.0 and mod 0.11.0 (29 December 2026)
+
+Test build. **Bombs, molotovs and gas bombs now go through the server**, so everyone sees them fly and go off. This has not been tried in the real game yet.
+
+**Works with:** UE4SS v4.0.0. Sharing thrown things needs server 0.11.0, and every player needs mod 0.11.0. Older mods can still join the new server, and the new mod still works with older servers. Both go on as before, without shared bombs.
+
+### New
+- **The server keeps track of everything that is thrown:** who threw it, where it flies and where it lands. It lets each one go off once, at the same place for everyone.
+- **Seen by everyone near:** bombs, molotovs, poison gas bombs, deathcap gas bombs and spider webs. The others see them fly, and see and hear them go off.
+- **A bomb hurts every player near it,** not only the one who threw it. The damage is the game's own: 75 right next to it, down to 10 at about 6 metres. It also throws you back. A wall or a hill in between protects you.
+- **Molotovs, gas bombs and webs burst on a player they hit.** Before, they flew right through the others. A molotov sets that player on fire.
+- **Thrown by monsters:** bombs of skeletons and webs of spiders are shared the same way.
+- **If the thrower leaves** while something is in the air, it goes on in the game of the player who is closest.
+- Boomerangs and shurikens are seen flying too, but they don't hurt other players.
+- It also works when a player hosts instead of a server.
+- **`share_throws=yes`** in the mod's `settings.txt`. Change it to `no` to switch this off for yourself.
+- The server's log says who threw what, how many others saw it, and on whom it burst.
+
+### Good to know
+- The flight itself is worked out by the thrower's game, because the server has no furniture, animals or physics to let something bounce off.
+- Craters, burning oil, gas clouds and webs were already part of the shared world. That was checked again with the game's own functions: they are the same for everyone, and gas and old webs also disappear for everyone.
+- Arrows and spells are still not seen by the others, and only do harm in the game of the player who used them.
+- `multiplayer_log.txt` says for each thrown thing where it went off, and how much a bomb hurt you.
+- Make a copy of the server's `world` and `inventories` folders before you update. The saved world itself has not changed, so you can go back to 0.9.0.
+- Playing together was tested in a stand-in for the game, with up to four players, older versions and bad data.
+
+### Files
+| File | SHA-256 |
+| --- | --- |
+| [LOTLServer-0.11.0.zip](builds/0.11.0/LOTLServer-0.11.0.zip) | `81636d9d04efb8673e3b8e34d76d7414f08a100b7fbf042539862d40707c4dd0` |
+| [LOTLMultiplayer-0.11.0.zip](mod/0.11.0/LOTLMultiplayer-0.11.0.zip) | `1559eab1053d66fbc81a606320c5a4058bba7d6f9aaf4383b1a2f7e7439b9d7b` |
+| [LOTL-Update-0.11.0.zip](mod/0.11.0/LOTL-Update-0.11.0.zip), the updater with this mod in it | `7ab0d9d1610607e52c91258266621ffafec921c80701d00b2b0f8e1068f92d5a` |
+
 ## Mod 0.10.0 (29 December 2026)
 
 Test build. **Explosions now hurt everyone near, and everyone sees what breaks off furniture.** This has not been tried in the real game yet.

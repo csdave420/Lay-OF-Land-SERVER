@@ -2,7 +2,8 @@
 //
 // Loaded into the game by the Lua side (package.loadlib). It owns the peer-to-peer
 // connection (Steam's own networking, already loaded by the game) and exchanges text
-// lines with Lua through two small files next to the mod. world.inc adds digging and building, items.inc dropped and placed things.
+// lines with Lua through two small files next to the mod. world.inc adds digging and building, items.inc dropped and placed things,
+// movers.inc animals and felled trees, throws.inc bombs and other thrown things, props.inc furniture.
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -264,6 +265,7 @@ static uint32_t get32(const std::string &s, size_t o) { return get16(s, o) << 16
 static void drop_link();
 #include "items.inc"
 #include "movers.inc"
+#include "throws.inc"
 #ifdef LOTL_SERVER
 static void wc_packet(Addr from, const std::string &body); static void wc_reset() {} static std::string wc_joined() { return ""; }
 #else
@@ -273,15 +275,15 @@ static void end_session(const std::string &why) {
     for (auto &p : peers) { T->send(p.first, pk(BYE), true); }
     if (role == JOINING) T->close(hostAddr);
     if (T) { T->accepting(false); T->allow(0); }
-    wc_reset(); it_clear(); mv_clear(); peers.clear(); wq.clear(); role = NONE; srv_guest_reset(false); drop_link(); if (!why.empty()) game("ended\t" + why);
+    wc_reset(); it_clear(); mv_clear(); th_clear(); peers.clear(); wq.clear(); role = NONE; srv_guest_reset(false); drop_link(); if (!why.empty()) game("ended\t" + why);
 }
 static void drop(Addr a, const std::string &why) {
-    auto it = peers.find(a); if (it == peers.end()) return; Peer p = it->second; peers.erase(it); it_left(p.id); mv_left(p.id); T->close(a);
+    auto it = peers.find(a); if (it == peers.end()) return; Peer p = it->second; peers.erase(it); it_left(p.id); th_left(p.id); mv_left(p.id); T->close(a);
     if (role == HOST) {
         std::string m = pk(PEER); m += (char)p.id; m += (char)0; m += p.name;
         for (auto &q : peers) T->send(q.first, m, true);
         game("peer\t" + std::to_string(p.id) + "\tdown\t" + p.name);
-    } else { wc_reset(); it_clear(); mv_clear(); role = NONE; wq.clear(); srv_guest_reset(false); T->allow(0); game("ended\t" + why); }
+    } else { wc_reset(); it_clear(); mv_clear(); th_clear(); role = NONE; wq.clear(); srv_guest_reset(false); T->allow(0); game("ended\t" + why); }
 }
 static bool on_server();
 #ifdef LOTL_SERVER
@@ -458,7 +460,7 @@ static void start_world() {                    // hooks go in only once they are
 #endif
 static void set_same(int id, bool on) {
     for (auto &q : peers) if (q.second.id == id && q.second.same != on) {
-        q.second.same = on; if (!on) { it_left(id); mv_left(id); q.second.iq.clear(); q.second.vq.clear(); q.second.vqb = 0; continue; }
+        q.second.same = on; if (!on) { it_left(id); th_left(id); mv_left(id); q.second.iq.clear(); q.second.vq.clear(); q.second.vqb = 0; continue; }
 #ifdef _WIN32
 #ifdef LOTL_SERVER
         std::fill(q.second.sentRegion.begin(), q.second.sentRegion.end(), false); q.second.leads = false; continue;
@@ -513,6 +515,9 @@ static void join_server(const std::string &link) {
     tcpT.host = h; tcpT.port = p; tcpT.pw = w; tcpT.key = key; tcpT.me = clean(player_name(), 32); T = &tcpT; tcpT.open(); hostAddr = 1; secret = 0; role = JOINING; joinStart = now(); lastHello = 0; wcAsk = 0; game("joining");
     std::string full = "lotl://" + (h.find(':') == std::string::npos ? h : "[" + h + "]") + ":" + p + "/" + w; FILE *f = fopen((dir + "SERVER.txt").c_str(), "wb"); if (f) { fputs(full.c_str(), f); fclose(f); }
 }
+#ifndef LOTL_SERVER
+#include "flying.inc"
+#endif
 static void on_command(const std::string &l) {
     size_t a = l.find('\t'); std::string c = l.substr(0, a), r = a == std::string::npos ? "" : l.substr(a + 1);
     if (c == "host") {
@@ -553,6 +558,7 @@ static void on_command(const std::string &l) {
         unsigned long long a; int n, m = -1; double o[3] = {0}; if (sscanf(r.c_str(), "%llu\t%d", &a, &n) != 2) return; bool ok = peek(a + 0x3c4, &m, 4) && m == n && peek(a + 0x360, o, 24); for (double v : o) if (!(v > -1e6 && v < 1e6)) ok = false;
         char b[120]; snprintf(b, sizeof b, "piece\t%llu\t%.0f,%.0f,%.0f:%d", a, o[0], o[1], o[2], n); game(ok ? b : "piece\t" + std::to_string(a) + "\t");
     }
+    else if (c == "thrown") fly_watch(r);       // thrown \t my character \t class of thrown things \t class of all actors: say so when one appears
     else if (c == "note") { if (W.on) { char b[40]; snprintf(b, sizeof b, "%.1f note ", now() - W.t0); wlog(b + clean(r, 200)); } }
 #if defined(LOTL_TEST) && defined(_WIN32)
     else if (c == "testcollapse") { int x, y, z; if (sscanf(r.c_str(), "%d\t%d\t%d", &x, &y, &z) == 3) collapsed.push_back(vkey(x >> 5, y >> 5, z >> 5)); }
@@ -594,7 +600,7 @@ static void step() {
 #endif
     if ((role == GUEST || role == HOST) && t - lastPing > PING_S) { lastPing = t; for (auto &p : peers) T->send(p.first, pk(PING), false); }
     if (role == GUEST || role == HOST) { std::vector<Addr> gone; for (auto &p : peers) if (t - p.second.seen > TIMEOUT_S) gone.push_back(p.first); for (Addr a : gone) drop(a, "Lost connection to the host"); }
-    if (role == HOST) { it_step(); mv_step(); } if (role == GUEST || role == HOST) it_flush();
+    if (role == HOST) { it_step(); mv_step(); th_step(); } if (role == GUEST || role == HOST) it_flush();
 }
 
 // ---------------------------------------------------------------- bridge with Lua: [8 digit length]\n[lines]
@@ -612,7 +618,7 @@ EXPORT int lotl_tick(void *) {
     flush_edits(); std::string in = read_box(dir + "to_net.box"); size_t p = 0;
     if (!in.empty()) write_box(dir + "to_net.box", "");   // never run a command twice
     while (p < in.size()) { size_t e = in.find('\n', p); if (e == std::string::npos) e = in.size(); on_command(in.substr(p, e - p)); p = e + 1; }
-    step(); start_world(); world_step(); watch_step(false);
+    step(); start_world(); world_step(); watch_step(false); fly_step();
     std::string out; for (auto &l : toGame) { for (char &c : l) if (c == '\n' || c == '\r') c = ' '; out += l; out += '\n'; } toGame.clear();
     write_box(dir + "to_game.box", out); return 0;
 }
