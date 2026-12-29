@@ -605,6 +605,8 @@ static std::string read_box(const std::string &f) {
 static void write_box(const std::string &f, const std::string &d) { FILE *h = fopen(f.c_str(), "wb"); if (!h) return; fprintf(h, "%08zu\n", d.size()); fwrite(d.data(), 1, d.size(), h); fclose(h); }
 
 #ifndef LOTL_SERVER
+#include "props.inc"
+EXPORT int lotl_ask(void *) { if (dir.empty()) return 0; std::string q = read_box(dir + "ask.box"); write_box(dir + "ask.box", on_question(q)); return 0; }      // one question, answered right away
 EXPORT int lotl_tick(void *) {
     if (dir.empty()) return 0;
     flush_edits(); std::string in = read_box(dir + "to_net.box"); size_t p = 0;
@@ -623,7 +625,7 @@ EXPORT int lotl_start(void *) {
 #endif
         dir = s.substr(0, s.find_last_of("/\\") + 1);
     }
-    write_box(dir + "to_net.box", ""); write_box(dir + "to_game.box", ""); return 0;
+    write_box(dir + "to_net.box", ""); write_box(dir + "to_game.box", ""); write_box(dir + "ask.box", ""); return 0;
 }
 #endif
 #ifdef LOTL_SERVER

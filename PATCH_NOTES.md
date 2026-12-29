@@ -2,6 +2,40 @@
 
 Newest version first. Server builds are kept in the [builds](builds) folder and mod builds in the [mod](mod) folder. The Mod Kit is in [its own repository](https://github.com/csdave420/LOTLModKit).
 
+## Server 0.9.0 and mod 0.9.0 (28 December 2026)
+
+Test build. **Furniture, crates, pots and barrels are now shared**, like signs and chests already were. This has not been tried in the real game yet.
+
+**Works with:** UE4SS v4.0.0. Sharing furniture and barrels needs server 0.9.0, and every player needs mod 0.9.0. Older mods can still join the new server, and the new mod still works with older servers. Both go on as before, without shared furniture.
+
+### New
+- **Everything a player places is now on the server's list:** tables, chairs, sofas, shelves, cabinets, crates, pots, tents, ladders, all barrels and the other things you can push or cut to pieces. Signs, chests, doors and lights already were.
+- **Placed or taken:** it appears or disappears for everyone.
+- **Pushed, carried or thrown:** the others see it move, and it ends up in the same place for everyone.
+- **Damaged:** everyone sees the same holes. If two players damage the same thing, the damage adds up.
+- **Gunpowder barrels:** when one blows up, everyone sees and hears it. The crater and the damage to things around it are the same for everyone.
+- **Kept by the server:** all of this is saved with the world, and players who join later get it too.
+- It also works when a player hosts instead of a server.
+- **`share_props=yes`** in the mod's `settings.txt`. Change it to `no` to switch this off for yourself.
+
+### Fixed
+- An animal or a felled tree could stay on the server's list after it was gone, if the game reused its memory within a second.
+
+### Good to know
+- The first player who comes to an area with the new mod tells the server what stands there. Furniture that another player has there as well is added.
+- An explosion only hurts the player in whose game the barrel blew up, not the others standing next to it.
+- Bits that break off furniture are only there for the player who broke it.
+- Joining a server or host older than 0.9 shows a notice that furniture and barrels are not shared.
+- Make a copy of the server's `world` and `inventories` folders before you update. If you go back to an older server later, it forgets the furniture and barrels. Chests and dropped things stay.
+- Building, reading and cutting blocks was tested with the functions of the real game file. Playing together was tested in a stand-in for the game, with several players, old versions and bad data.
+
+### Files
+| File | SHA-256 |
+| --- | --- |
+| [LOTLServer-0.9.0.zip](builds/0.9.0/LOTLServer-0.9.0.zip) | `769dbf8481c5a09c3b9f45f740e152398298cf2f6c451d8b40f75e6d1fa8bb1c` |
+| [LOTLMultiplayer-0.9.0.zip](mod/0.9.0/LOTLMultiplayer-0.9.0.zip) | `07526c9e2502e8323b6a87871cab126ca9c05ba28399574e1c30047a65278985` |
+| [LOTL-Update-0.9.0.zip](mod/0.9.0/LOTL-Update-0.9.0.zip), the updater with this mod in it | `30ac9ec2414af446fd130bba95b47176a9c6cf1ce4717882ffd7a19d32fffe3e` |
+
 ## Server 0.8.0 and mod 0.8.0 (28 December 2026)
 
 Test build. **Players can now write to each other with a text chat.** The chat has not been tried in the real game yet.
