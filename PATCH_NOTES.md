@@ -2,6 +2,35 @@
 
 Newest version first. Server builds are kept in the [builds](builds) folder and mod builds in the [mod](mod) folder. The Mod Kit is in [its own repository](https://github.com/csdave420/LOTLModKit).
 
+## Mod 0.10.0 (29 December 2026)
+
+Test build. **Explosions now hurt everyone near, and everyone sees what breaks off furniture.** This has not been tried in the real game yet.
+
+**Works with:** server 0.9.0 (nothing to change there) and UE4SS v4.0.0. Every player needs mod 0.10.0. Players who still have mod 0.9.0 can join, but don't get either of these two changes.
+
+### New
+- **A gunpowder barrel hurts every player near it**, no matter who blew it up. The damage is the game's own: 250 within about 2.5 metres, down to 10 at about 7.5 metres. It also throws you back.
+- A wall or a hill between you and the barrel protects you.
+- **Large bits that break off furniture are there for everyone.** When a table breaks in two, all players see both halves, in the same place. They can be pushed, carried and broken further, and they are gone for everyone when somebody picks them up.
+- The server keeps the bits, so players who join later see them too.
+- **Smaller bits fly off for everyone** when something is hit or destroyed.
+
+### Fixed
+- In 0.9.0, furniture that broke into several pieces disappeared completely for the other players.
+
+### Good to know
+- Large means 16 blocks or more. That is where the game itself draws the line between a piece that stays and one that only flies off.
+- Bombs, exploding arrows and exploding spells still only hurt the player who used them. Thrown things are not shared yet.
+- `multiplayer_log.txt` says how much damage an explosion in another player's game did to you, or that something was in between.
+- `share_props=no` in `settings.txt` switches all of this off for yourself, together with shared furniture.
+- Finding, building and cutting the bits was tested with the functions of the real game file. Playing together was tested in a stand-in for the game, with several players, old versions and bad data.
+
+### Files
+| File | SHA-256 |
+| --- | --- |
+| [LOTLMultiplayer-0.10.0.zip](mod/0.10.0/LOTLMultiplayer-0.10.0.zip) | `feebee15ff4287f199c1c687ab0611f84b7578fc65ab4dd0eec27455c0078088` |
+| [LOTL-Update-0.10.0.zip](mod/0.10.0/LOTL-Update-0.10.0.zip), the updater with this mod in it | `0d35a23bdd818d97e34f3b35e052af3cae5a36ce8fb3c81a514b7f3f66116ddf` |
+
 ## Server 0.9.0 and mod 0.9.0 (28 December 2026)
 
 Test build. **Furniture, crates, pots and barrels are now shared**, like signs and chests already were. This has not been tried in the real game yet.
