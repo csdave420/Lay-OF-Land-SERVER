@@ -15,9 +15,12 @@ The code of server version 0.11.0.
 | `throws.inc` | Bombs, molotovs, gas bombs and webs: passes on where they fly, and lets each one go off once. |
 | `flying.inc` | Notices in the game that something was thrown. Only the mod needs it. |
 | `props.inc` | Builds and reads furniture, crates, barrels and the bits that break off them, inside the game. Only the mod needs it. |
-| `movers.inc` | The list of animals, monsters and felled trees, and which player's game runs each of them. |
+| `movers.inc` | The list of animals, monsters and felled trees, and which game runs each of them. |
+| `calc.inc` | The server's own game: whom it looks after, and passing on the damage and attacks it works out. |
 | `worldcopy.inc` | Takes in a copy of the world, keeps it and sends it to new players. |
 | `tcp.inc` | The network connection and the password check. |
+| `servermode.cpp` | Lets the server's own game run without a graphics card. Part of the mod, `servermode.dll`. |
+| `server-game/RUN-SERVER-GAME.bat` | Starts the server's own game hidden and keeps it running. It comes with the mod. |
 
 The multiplayer mod uses the same files, so they also contain code that only the mod needs. Those parts are left out when `LOTL_SERVER` is set. The mod itself can't be built from this folder.
 

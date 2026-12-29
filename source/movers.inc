@@ -40,7 +40,7 @@ static void mv_from(int id, const std::string &l) {
         if (m.kind == 'A') { Herd &h = herds[(int)r]; if (!(c == "mB" ? h.st == 1 && h.from == id : h.st == 2 && h.run == id) || h.ids.size() >= 1000 || movers.size() >= 60000) { it_say(id, "mI|" + f[1] + "|-1"); return; } }
         else {                                 // the same piece breaks loose in everybody's game at about the same time. One that was saved comes back much later
             Mover *twin = nullptr; uint32_t ti = 0; for (auto &q : movers) if (q.second.kind == 'V' && q.second.key == m.key && !q.second.has.count(id) && (c == "mB" || t - q.second.born < 10) && (!twin || q.second.born > twin->born)) { twin = &q.second; ti = q.first; }
-            if (twin) { twin->has.insert(id); if (twin->own < 0) { twin->own = id; twin->since = t; } say_(ti, *twin); return; }
+            if (twin) { twin->has.insert(id); if (twin->own < 0) { twin->own = id; twin->since = t; } else if (id == calcId && twin->own != id && !twin->rest) mv_own(ti, *twin, id); say_(ti, *twin); return; }
             for (auto &b : buried) if (b.first == m.key && (c == "mB" || t - b.second < 8)) { it_say(id, "mI|" + f[1] + "|-1"); return; } if (movers.size() >= 60000) { it_say(id, "mI|" + f[1] + "|0"); return; }
         }
         uint32_t i = ++moverId; movers[i] = m; if (m.kind == 'A') { herds[(int)r].ids.insert(i); mv_all(m, mv_line(i, m, -1), id); } say_(i, movers[i]); moversDirty = true; return;
@@ -58,17 +58,19 @@ static void mv_from(int id, const std::string &l) {
         if (m.kind == 'A' && was != r) { Herd &A = herds[was], &B = herds[(int)r]; mv_all(m, s, id); A.ids.erase(i); B.ids.insert(i); m.r = (int)r; for (int p : B.subs) if (p != id && !A.subs.count(p)) it_say(p, mv_line(i, m, p)); } else { m.r = (int)r; mv_all(m, s, id); }
     }
 }
+static bool cg_wants(const Mover &m, int nearest, double dist, double t); static bool looked_after(int id);
 static void mv_step() {                        // who runs what
     static double at_ = 0; double t = now(); if (t - at_ < 0.5) return; at_ = t; std::vector<int> late; for (auto &h : herds) if (h.second.st == 1 && t - h.second.t > 30) late.push_back(h.first);
     for (int r : late) { Herd &h = herds[r]; for (uint32_t i : h.ids) movers.erase(i); h.ids.clear(); int slow = h.from; mv_ask(r); if (herds[r].st == 0) { herds[r].wait.insert(slow); mv_ask(r); } }
-    for (auto &q : herds) { Herd &h = q.second; if (h.st != 2 || h.subs.empty()) continue; if (!h.subs.count(h.run)) h.run = *h.subs.begin(); int o = (int)h.subs.size() - 1; for (int id : h.subs) { int k = o * 2 + (id == h.run); auto w = h.told.find(id); if (w != h.told.end() && w->second == k) continue; h.told[id] = k; it_say(id, "mW|" + std::to_string(q.first) + (id == h.run ? "|1|" : "|0|") + std::to_string(o)); } }
+    for (auto &q : herds) { Herd &h = q.second; if (h.st != 2 || h.subs.empty()) continue; int cares = -1, first = -1; for (int id : h.subs) { if (looked_after(id)) cares = calcId; if (id != calcId && first < 0) first = id; } if (cares >= 0 && h.subs.count(cares)) h.run = cares; else if (!h.subs.count(h.run) || (h.run == calcId && first >= 0)) h.run = first >= 0 ? first : *h.subs.begin(); int o = (int)h.subs.size() - 1; for (int id : h.subs) { int k = o * 2 + (id == h.run); auto w = h.told.find(id); if (w != h.told.end() && w->second == k) continue; h.told[id] = k; it_say(id, "mW|" + std::to_string(q.first) + (id == h.run ? "|1|" : "|0|") + std::to_string(o)); } }
     std::vector<uint32_t> taken; for (auto &q : movers) {
         Mover &m = q.second; Herd *h = nullptr; if (m.kind == 'V' && !m.looked && t - m.born > 5) {      // small pieces go into the bag of whoever stands close, often before the mod there has seen them: then nobody else should keep one
             m.looked = true; size_t c = m.key.find(':'); int n = c == std::string::npos ? 1000 : atoi(m.key.c_str() + c + 1); if (n < 75 && m.has.size() == 1 && t - m.born < 60) for (auto &w : whereIs) if (!m.has.count(w.first) && sqrt(far2(w.second.data(), m.x)) < 2500) { taken.push_back(q.first); break; } }
  if (m.kind == 'A') { auto i = herds.find(m.r); if (i == herds.end() || i->second.st != 2) continue; h = &i->second; } const std::set<int> &who = h ? h->subs : m.has; if (who.empty()) { m.own = -1; continue; }
-        int best = -1; double bd = 1e18; for (int id : who) { double d = mv_dist(id, m); if (d < bd) { bd = d; best = id; } } if (m.own < 0) { mv_own(q.first, m, best); continue; }
+        int best = -1; double bd = 1e18; for (int id : who) { if (id == calcId) continue; double d = mv_dist(id, m); if (d < bd) { bd = d; best = id; } }
+        if (calcId >= 0 && who.count(calcId) && cg_wants(m, best, bd, t)) { mv_own(q.first, m, calcId); continue; } if (best < 0) best = calcId; if (m.own < 0) { mv_own(q.first, m, best); continue; }
         if (!who.count(m.own) && !(h && t - m.since < 30)) { mv_own(q.first, m, best); continue; }       // it may walk just beyond what its own player has loaded
-        if (h && best != m.own && m.st.find_first_of("RT") == std::string::npos && t - m.hit > 3 && t - m.since > 4) { double d = mv_dist(m.own, m); if (d > 1200 && bd < d * 0.6) mv_own(q.first, m, best); }      // animals and monsters go for the player whose game runs them, so that is the closest one
+        if (h && best != m.own && m.st.find_first_of("RT") == std::string::npos && t - m.hit > 3 && t - m.since > 4) { double d = m.own == calcId ? 1e9 : mv_dist(m.own, m); if (d > 1200 && bd < d * 0.6) mv_own(q.first, m, best); }      // animals and monsters go for the player whose game runs them, so that is the closest one
     }
     for (uint32_t i : taken) { mv_all(movers[i], "mG|" + std::to_string(i) + "|t", -1); mv_drop(i); }
 }

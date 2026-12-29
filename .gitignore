@@ -3,6 +3,8 @@ server.ini
 JOIN_LINKS.txt
 SERVER.txt
 player_key.bin
+SERVER_GAME_LINK.txt
+SERVER-GAME.txt
 server_log.txt
 world/
 inventories/

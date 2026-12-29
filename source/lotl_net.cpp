@@ -266,6 +266,7 @@ static void drop_link();
 #include "items.inc"
 #include "movers.inc"
 #include "throws.inc"
+#include "calc.inc"
 #ifdef LOTL_SERVER
 static void wc_packet(Addr from, const std::string &body); static void wc_reset() {} static std::string wc_joined() { return ""; }
 #else
@@ -275,23 +276,23 @@ static void end_session(const std::string &why) {
     for (auto &p : peers) { T->send(p.first, pk(BYE), true); }
     if (role == JOINING) T->close(hostAddr);
     if (T) { T->accepting(false); T->allow(0); }
-    wc_reset(); it_clear(); mv_clear(); th_clear(); peers.clear(); wq.clear(); role = NONE; srv_guest_reset(false); drop_link(); if (!why.empty()) game("ended\t" + why);
+    wc_reset(); it_clear(); mv_clear(); th_clear(); cg_clear(); peers.clear(); wq.clear(); role = NONE; srv_guest_reset(false); drop_link(); if (!why.empty()) game("ended\t" + why);
 }
 static void drop(Addr a, const std::string &why) {
-    auto it = peers.find(a); if (it == peers.end()) return; Peer p = it->second; peers.erase(it); it_left(p.id); th_left(p.id); mv_left(p.id); T->close(a);
+    auto it = peers.find(a); if (it == peers.end()) return; Peer p = it->second; peers.erase(it); bool hidden = p.id == calcId; it_left(p.id); cg_left(p.id); th_left(p.id); mv_left(p.id); T->close(a);
     if (role == HOST) {
         std::string m = pk(PEER); m += (char)p.id; m += (char)0; m += p.name;
-        for (auto &q : peers) T->send(q.first, m, true);
+        if (!hidden) for (auto &q : peers) T->send(q.first, m, true);
         game("peer\t" + std::to_string(p.id) + "\tdown\t" + p.name);
-    } else { wc_reset(); it_clear(); mv_clear(); th_clear(); role = NONE; wq.clear(); srv_guest_reset(false); T->allow(0); game("ended\t" + why); }
+    } else { wc_reset(); it_clear(); mv_clear(); th_clear(); cg_clear(); role = NONE; wq.clear(); srv_guest_reset(false); T->allow(0); game("ended\t" + why); }
 }
 static bool on_server();
 #ifdef LOTL_SERVER
-static size_t maxPeers = 8; static void srv_hello(bool fresh, uint32_t build); static int new_id();
+static size_t maxPeers = 8; static void srv_hello(bool fresh, uint32_t build); static int new_id(); static bool srv_calc(Addr a);
 #undef MAX_PEERS
 #define MAX_PEERS maxPeers
 #else
-static int new_id() { return nextId++; }
+static int new_id() { return nextId++; } static bool srv_calc(Addr) { return false; }
 #endif
 static void on_packet(const Packet &p) {
     const std::string &d = p.data; if (d.empty()) return; Kind k = (Kind)d[0]; auto it = peers.find(p.from); double t = now();
@@ -302,18 +303,18 @@ static void on_packet(const Packet &p) {
 #ifdef LOTL_SERVER
             srv_hello(it == peers.end(), get32(d, 9));
 #endif
-            std::string bad = get16(d, 1) != PROTO ? (HOSTWORD " has a different mod version") : s != secret ? "That join code is no longer valid" : (it == peers.end() && peers.size() >= MAX_PEERS) ? "The game is full" : "";
+            bool calc = srv_calc(p.from); std::string bad = get16(d, 1) != PROTO ? (HOSTWORD " has a different mod version") : s != secret ? "That join code is no longer valid" : (it == peers.end() && !calc && (size_t)others() >= MAX_PEERS) ? "The game is full" : "";
             if (!bad.empty()) { T->send(p.from, pk(REJECT) + bad, true); return; }
             bool fresh = it == peers.end();
             if (fresh) {
-                Peer q; q.id = new_id(); q.name = clean(d.substr(13), 32); q.seen = t; q.up = true; q.build = get32(d, 9); peers[p.from] = q; it = peers.find(p.from);
+                Peer q; q.id = new_id(); q.name = clean(d.substr(13), 32); q.seen = t; q.up = true; q.build = get32(d, 9); peers[p.from] = q; it = peers.find(p.from); if (calc) calcId = q.id;
                 if (q.build != build_id()) game("log\t" + q.name + " has a different version of the game, so digging and building will not be shared with them");
             }
             it->second.seen = t;
             std::string w = pk(WELCOME); w += (char)it->second.id; put32(w, build_id()); w += clean(T->name(), 32); T->send(p.from, w, true);
             if (fresh) {
                 for (auto &q : peers) if (q.first != p.from) {
-                    std::string a = pk(PEER); a += (char)it->second.id; a += (char)1; a += it->second.name; T->send(q.first, a, true);
+                    std::string a = pk(PEER); a += (char)it->second.id; a += (char)1; a += it->second.name; if (!calc) T->send(q.first, a, true); if (q.second.id == calcId) continue;
                     std::string b = pk(PEER); b += (char)q.second.id; b += (char)1; b += q.second.name; T->send(p.from, b, true);
                 }
                 game("peer\t" + std::to_string(it->second.id) + "\tup\t" + it->second.name + "\t" + std::to_string(p.from));
@@ -326,7 +327,7 @@ static void on_packet(const Packet &p) {
         if (it == peers.end()) return;          // not authenticated
         it->second.seen = t;
         if (k == GMSG && d.size() >= 3) {         // [GMSG][target 255=all][flags][payload]; the sender id is set here, never trusted
-            int target = (uint8_t)d[1]; bool rel = d[2] & 1; std::string body = d.substr(3);
+            int target = it->second.id == calcId ? 0 : (uint8_t)d[1]; bool rel = d[2] & 1; std::string body = d.substr(3);
             if (role == HOST) mv_pos(it->second.id, body); if (target == 0 || target == 255) game("msg\t" + std::to_string(it->second.id) + "\t" + body);
             if (target != 0) { std::string f = pk(GMSG); f += (char)it->second.id; f += (char)rel; f += body;
                 for (auto &q : peers) if (q.first != p.from && (target == 255 || q.second.id == target)) T->send(q.first, f, rel); }
@@ -460,7 +461,7 @@ static void start_world() {                    // hooks go in only once they are
 #endif
 static void set_same(int id, bool on) {
     for (auto &q : peers) if (q.second.id == id && q.second.same != on) {
-        q.second.same = on; if (!on) { it_left(id); th_left(id); mv_left(id); q.second.iq.clear(); q.second.vq.clear(); q.second.vqb = 0; continue; }
+        q.second.same = on; if (!on) { it_left(id); if (id != calcId) cg_left(id); else calcHas.clear(); th_left(id); mv_left(id); q.second.iq.clear(); q.second.vq.clear(); q.second.vqb = 0; continue; }
 #ifdef _WIN32
 #ifdef LOTL_SERVER
         std::fill(q.second.sentRegion.begin(), q.second.sentRegion.end(), false); q.second.leads = false; continue;
@@ -509,11 +510,14 @@ static TcpClient tcpT; static bool on_server() { return T == &tcpT; } static voi
 static std::string player_name() { std::string e; if (!steamT) steamT = make_transport(); return steamT->start(e) ? steamT->name() : "Player"; }
 static std::string file_text(const std::string &f, size_t max) { std::string o; FILE *h = fopen((dir + f).c_str(), "rb"); if (!h) return o; o.resize(max); o.resize(fread(&o[0], 1, max, h)); fclose(h); return o; }
 #include "worldcopy.inc"
-static void join_server(const std::string &link) {
-    std::string h, p, w; if (!parse_server(link, h, p, w)) return; if (role != NONE) end_session("");
-    std::string key = file_text("player_key.bin", 16); if (key.size() != 16) { key = random_bytes(16); FILE *f = fopen((dir + "player_key.bin").c_str(), "wb"); if (f) { fwrite(key.data(), 1, 16, f); fclose(f); } }
-    tcpT.host = h; tcpT.port = p; tcpT.pw = w; tcpT.key = key; tcpT.me = clean(player_name(), 32); T = &tcpT; tcpT.open(); hostAddr = 1; secret = 0; role = JOINING; joinStart = now(); lastHello = 0; wcAsk = 0; game("joining");
-    std::string full = "lotl://" + (h.find(':') == std::string::npos ? h : "[" + h + "]") + ":" + p + "/" + w; FILE *f = fopen((dir + "SERVER.txt").c_str(), "wb"); if (f) { fputs(full.c_str(), f); fclose(f); }
+static std::string calc_key(std::string &link) {     // the server's own game has a link with a key at the end: ...password#32 digits
+    size_t a = link.rfind('#'); while (!link.empty() && (unsigned char)link.back() <= ' ') link.pop_back(); if (a == std::string::npos || link.size() != a + 33) return ""; std::string k; for (size_t i = a + 1; i < link.size(); i += 2) { char b[3] = {link[i], link[i + 1], 0}, *e; k += (char)strtol(b, &e, 16); if (*e) return ""; } link.resize(a); return k;
+}
+static void join_server(std::string link, bool calc = false) {
+    std::string own_ = calc ? calc_key(link) : ""; if (calc && own_.empty()) { game("ended\tSERVER-GAME.txt has no valid link"); return; } std::string h, p, w; if (!parse_server(link, h, p, w)) return; if (role != NONE) end_session("");
+    std::string key = calc ? own_ : file_text("player_key.bin", 16); if (key.size() != 16) { key = random_bytes(16); FILE *f = fopen((dir + "player_key.bin").c_str(), "wb"); if (f) { fwrite(key.data(), 1, 16, f); fclose(f); } }
+    tcpT.host = h; tcpT.port = p; tcpT.pw = w; tcpT.key = key; tcpT.me = calc ? "Server game" : clean(player_name(), 32); T = &tcpT; tcpT.open(); hostAddr = 1; secret = 0; role = JOINING; joinStart = now(); lastHello = 0; wcAsk = 0; game("joining");
+    if (calc) return; std::string full = "lotl://" + (h.find(':') == std::string::npos ? h : "[" + h + "]") + ":" + p + "/" + w; FILE *f = fopen((dir + "SERVER.txt").c_str(), "wb"); if (f) { fputs(full.c_str(), f); fclose(f); }
 }
 #ifndef LOTL_SERVER
 #include "flying.inc"
@@ -534,7 +538,8 @@ static void on_command(const std::string &l) {
         if (!parse_code(r, h, s)) { game("ended\tNo join code found. Copy the code your host sent you, then press the join key again"); return; }
         if (h == T->self()) { game("ended\tThat is your own join code"); return; }
         if (role != NONE) end_session(""); hostAddr = h; secret = s; role = JOINING; joinStart = now(); lastHello = 0; T->allow(h); game("joining");
-    } else if (c == "leave") { if (role != NONE) end_session(role == FETCH ? "Download stopped. Press F8 to continue it later" : "You left the session"); }
+    } else if (c == "calc") join_server(r, true);      // this game belongs to a server, see calc.inc
+    else if (c == "leave") { if (role != NONE) end_session(role == FETCH ? "Download stopped. Press F8 to continue it later" : "You left the session"); }
     else if (c == "rejoin") join_server(file_text("SERVER.txt", 300));
     else if (c == "played") wc_played();        // the downloaded world has been played in: from now on the inventory in it is this player's own
     else if (c == "show") show(r);
