@@ -12,7 +12,7 @@ The code of server version 0.9.0.
 | `sim.inc` | Sends water, sand and fire to the players. |
 | `world.inc` | Digging, building and falling structures. |
 | `items.inc` | The list of dropped and placed things, furniture and barrels, area by area. |
-| `props.inc` | Builds and reads furniture, crates and barrels inside the game. Only the mod needs it. |
+| `props.inc` | Builds and reads furniture, crates, barrels and the bits that break off them, inside the game. Only the mod needs it. This is the version of mod 0.10.0. |
 | `movers.inc` | The list of animals, monsters and felled trees, and which player's game runs each of them. |
 | `worldcopy.inc` | Takes in a copy of the world, keeps it and sends it to new players. |
 | `tcp.inc` | The network connection and the password check. |
