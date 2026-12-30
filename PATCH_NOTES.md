@@ -2,6 +2,42 @@
 
 Newest version first. Server builds are kept in the [builds](builds) folder and mod builds in the [mod](mod) folder. The Mod Kit is in [its own repository](https://github.com/csdave420/LOTLModKit).
 
+## Server 0.12.1 and mod 0.12.1 (30 December 2026)
+
+Test build. Two fixes, both found in a trial with the real game: a test server, the server's own game, and four robot players that walked around, were attacked and threw bombs. The same trial passed after the fixes, **with and without a graphics card**.
+
+**Update the server and the mod on every PC**, the one with the hidden game too.
+
+**Works with:** UE4SS v4.0.0. A player or server that still has 0.12.0 can stay in, with the fault described first below.
+
+### Fixed
+- **Sometimes nothing was shared after joining.** Now and then a player's first messages reached the server a moment too early and were thrown away. Until that player joined again, animals, furniture and bombs were not shared with them, the server's own game did not look after them, and their log said "The server is older than version 0.11.0". It could happen at any join, by chance.
+- **The server's own game crashed at night without a graphics card**, because of the fireflies, and again each time it was started. The sounds near flowing water would have done the same. Without a graphics card it now leaves out both, since nobody sees or hears them there.
+
+### Also changed
+- Without a graphics card, particle effects that never end are cleared away every few minutes, so the memory in use doesn't grow. The five-minute line in `multiplayer_log.txt` says how many.
+
+### What the trial showed
+- The hidden game looked after all four players at once, close together and up to about 700 metres apart, by day and by night.
+- Monsters went for every player. All 339 blows were worked out in the hidden game, and each one reached the right player.
+- All 44 bombs, molotovs and gas bombs went off once for everybody, most of them thrown by mummies.
+- With nobody online it stood still. After it was closed by force, the players' games took over within a second, and it was back at work after less than a minute.
+- It ran at about 30 frames a second and used up to 11 GB of memory. 12 GB free is still a good rule.
+
+### Not tried in the real game with several people yet
+- Shared furniture, crates and barrels, and the bits that break off them. The robots can't build real furniture.
+- How it looks and feels for real players.
+
+### Good to know
+- Make a copy of the server's `world` and `inventories` folders before you update. The saved world itself has not changed, so you can go back to 0.12.0.
+
+### Files
+| File | SHA-256 |
+| --- | --- |
+| [LOTLServer-0.12.1.zip](builds/0.12.1/LOTLServer-0.12.1.zip) | `077a91d31b2bdb1004ef6bead9515c9a7ccaeced1d44da7764a21a03decba33b` |
+| [LOTLMultiplayer-0.12.1.zip](mod/0.12.1/LOTLMultiplayer-0.12.1.zip) | `024d17d6c53597b63c1cf32bdb5af558b0c151813ae158dc9ad70cb97daa730c` |
+| [LOTL-Update-0.12.1.zip](mod/0.12.1/LOTL-Update-0.12.1.zip), the updater with this mod in it | `6942d6bf99995079eaec2162cb81411ad3dd239d91e59924c6b1a9b4cffa6ad9` |
+
 ## Server 0.12.0 and mod 0.12.0 (29 December 2026)
 
 Test build. **The server can now have the real game working for it.** A hidden copy of Lay of the Land joins the server, works out animals, monsters, trees, bombs and explosions, and the players' games only show the result.
