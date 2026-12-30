@@ -221,7 +221,7 @@ static bool parse_code(const std::string &in, Addr &a, uint64_t &secret) {
 #define HOSTWORD "The host"
 #endif
 enum Kind : uint8_t { HELLO = 1, WELCOME, REJECT, GMSG, PEER, BYE, PING, PONG, VOX, SIMK, WORLD, ITEMS };
-struct Peer { int id; std::string name; double seen; bool up; uint32_t build = 0; bool same = false; std::deque<std::string> vq; size_t vqb = 0; uint32_t ack = 0; double tok = 0; uint8_t cover[50] = {0}, lead[50] = {0}; bool leads = false; std::vector<bool> sentRegion = std::vector<bool>(400, false); std::deque<std::string> iq; };
+struct Peer { int id; std::string name; double seen; bool up; uint32_t build = 0; bool same = false; std::deque<std::string> vq; size_t vqb = 0; uint32_t ack = 0; double tok = 0; uint8_t cover[50] = {0}, lead[50] = {0}; bool leads = false; std::vector<bool> sentRegion = std::vector<bool>(400, false); std::deque<std::string> iq, early; };
 enum Role { NONE, HOST, JOINING, GUEST, FETCH };      // FETCH: getting the world from the server, not playing yet
 
 static Transport *T, *steamT; static Role role = NONE; static uint32_t build_id(); static uint64_t secret; static Addr hostAddr;
@@ -333,7 +333,8 @@ static void on_packet(const Packet &p) {
                 for (auto &q : peers) if (q.first != p.from && (target == 255 || q.second.id == target)) T->send(q.first, f, rel); }
         } else if (k == VOX) on_vox(p.from, d.substr(1));
         else if (k == SIMK) on_sim(p.from, d.substr(1));
-        else if (k == ITEMS) { if (it->second.same) it_packet(it->second.id, d.substr(1)); }
+        else if (k == ITEMS) {               // these are dealt with right here, but the line that says which world they are in takes a turn. Until then, theirs wait
+            auto &e = it->second.early; if (it->second.same) it_packet(it->second.id, d.substr(1)); else if (e.size() < 50) e.push_back(d.substr(1)); }
         else if (k == PING) T->send(p.from, pk(PONG), false);
         else if (k == BYE) drop(p.from, "left");
         return;
@@ -459,7 +460,7 @@ static void start_world() {                    // hooks go in only once they are
     worldStarted = true; ws_world(worldAddr, worldSeedNow);
 }
 #endif
-static void set_same(int id, bool on) {
+static void set_same_(int id, bool on) {
     for (auto &q : peers) if (q.second.id == id && q.second.same != on) {
         q.second.same = on; if (!on) { it_left(id); if (id != calcId) cg_left(id); else calcHas.clear(); th_left(id); mv_left(id); q.second.iq.clear(); q.second.vq.clear(); q.second.vqb = 0; continue; }
 #ifdef _WIN32
@@ -474,6 +475,9 @@ static void set_same(int id, bool on) {
 #endif
 #endif
     }
+}
+static void set_same(int id, bool on) {        // what they said before their world was known counts now
+    set_same_(id, on); std::deque<std::string> e; for (auto &q : peers) if (q.second.id == id) e.swap(q.second.early); if (on && role == HOST) for (auto &d : e) it_packet(id, d);
 }
 #ifndef LOTL_SERVER
 static void flush_edits() {                    // before anything new is received, so that order and acknowledgements stay exact
