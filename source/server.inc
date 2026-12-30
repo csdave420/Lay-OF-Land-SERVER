@@ -11,7 +11,7 @@
 #include <mmsystem.h>
 #include <set>
 #include <functional>
-static const char SERVER_VERSION[] = "0.12.0"; static const uint32_t KNOWN_BUILD = 0x5b269fa9;       // the game build the addresses below belong to
+static const char SERVER_VERSION[] = "0.12.1"; static const uint32_t KNOWN_BUILD = 0x5b269fa9;       // the game build the addresses below belong to
 static void say(const std::string &l) { time_t t = time(nullptr); char b[32]; strftime(b, sizeof b, "%H:%M:%S ", localtime(&t)); printf("%s%s\n", b, l.c_str()); fflush(stdout); strftime(b, sizeof b, "%Y-%m-%d %H:%M:%S ", localtime(&t)); FILE *f = fopen((dir + "server_log.txt").c_str(), "ab"); if (f) { fprintf(f, "%s%s\r\n", b, l.c_str()); fclose(f); } }
 static std::string hex(const std::string &s) { std::string o; char b[3]; for (unsigned char c : s) { snprintf(b, 3, "%02x", c); o += b; } return o; }
 static std::string slurp(const std::string &p, size_t max = 512u << 20) { std::string o; FILE *f = fopen(p.c_str(), "rb"); if (!f) return o; char b[65536]; size_t n; while ((n = fread(b, 1, sizeof b, f)) > 0 && o.size() < max) o.append(b, n); fclose(f); return o; }
@@ -140,7 +140,7 @@ static void on_line(const std::string &l) {
     if (a[0] == "S" && a.size() > 4) { q.x = atof(a[1].c_str()); q.y = atof(a[2].c_str()); q.z = atof(a[3].c_str()); return; }
     if (a[0] == "W" && a.size() > 1) {
         char *e; long long s = strtoll(a[1].c_str(), &e, 10); if (e == a[1].c_str() || s < INT32_MIN || s > INT32_MAX) return; if (!haveSeed) { haveSeed = true; seed = s; metaDirty = true; say("this server now belongs to " + q.name + "'s world (seed " + std::to_string(s) + ")"); }
-        bool on = s == seed, was = pr->same; if (on != was) { set_same(id, on); if (on) { gmsg(id, "W|" + std::to_string(seed)); if (tod >= 0) gmsg(id, "T|" + std::to_string(tod)); if (!keeper || id == calcId) { keeper = id; todSet = now(); } eng_welcome(*pr); } }
+        bool on = s == seed, was = pr->same; if (on != was) { set_same(id, on); if (on) { gmsg(id, "W|" + std::to_string(seed)); if (tod >= 0) gmsg(id, "T|" + std::to_string(tod)); if (!keeper || id == calcId) { keeper = id; todSet = now(); } eng_welcome(*pr); } } else if (!on) pr->early.clear();
         if (on != was || !q.told) { q.told = true; gmsg(id, "W|" + std::to_string(seed)); say((id == calcId ? std::string("the server's own game") : q.name) + (on ? " is in the server's world" : " is in a DIFFERENT world (seed " + std::to_string(s) + ", the server has " + std::to_string(seed) + "). In the main menu, F8 gets them the server's world")); } return;
     }
     if (a[0] == "X" && a.size() > 1) return on_chat(id, q, body.substr(2));
@@ -205,7 +205,7 @@ int main() {
     while (!stopping) {
         { std::vector<std::string> c; { std::lock_guard<std::mutex> g(conMx); c.swap(conIn); } for (auto &l : c) console(l); }
         step(); { std::vector<std::string> l; l.swap(toGame); for (auto &x : l) on_line(x); }
-        { static double at_ = 0; if (now() - at_ > 2) { at_ = now(); if (haveSeed) gmsg(0, "W|" + std::to_string(seed)); } }
+        { static double at_ = 0; if (now() - at_ > 2) { at_ = now(); if (haveSeed) for (auto &q : pls) if (q.second.told) gmsg(q.first, "W|" + std::to_string(seed)); } }      // not before they said which world they are in: mods up to 0.12.0 then start too early
         lead_step(); wc_step(); eng_tick(); srv_flush(); eng_send();
         for (auto &q : peers) { Peer &p = q.second; int n = 0; while (!p.vq.empty() && n++ < 200 && T->send(q.first, p.vq.front(), true)) { p.vqb -= p.vq.front().size(); p.vq.pop_front(); } }
         if (metaDirty) meta_save(); if (now() - savedAt > C.save) save_all(); Sleep(3);
