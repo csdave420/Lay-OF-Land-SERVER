@@ -61,7 +61,7 @@ static std::atomic<uint8_t *> gWorld{nullptr}; static std::atomic<bool> capOn{fa
 struct Rng { uintptr_t a = 0, b = 0; bool has(uintptr_t p) const { return p >= a && p < b; } }; static Rng rHelpV, rHelpS, rTools, rBuild, rPath, rImport;
 static std::vector<Item> cap; static std::vector<Ph> capPh;
 typedef void (*FStep)(uint8_t *); typedef uint8_t (*FGet)(void *, int, int, int); struct Arr { void *p; int32_t n, m; }; typedef void *(*FSpawn)(void *, Arr *, int32_t *, U8); typedef void (*FSpFree)(void *, int32_t); typedef void (*FFree)(void *);
-static FStep oStep; static FGet fType, fId; static FSpawn fSpawn; static FSpFree fSpFree; static FFree fFree; static Rng rCollapse; static uint8_t *gSetAt = nullptr, *gDrawAt = nullptr;
+static FStep oStep; static FGet fType, fId; static FSpawn fSpawn; static FSpFree fSpFree; static FFree fFree; static Rng rCollapse;
 static std::atomic<bool> simPhase{false}; static std::mutex simMx; static std::vector<V> touched; static std::vector<uint64_t> collapsed;   // written from the simulation's worker threads
 
 #ifdef LOTL_SERVER
@@ -171,7 +171,7 @@ static bool install(uint8_t *w) {
     if (!bad.empty()) { wlog("world sync off, not recognised: " + bad); return false; }
     fPrep = (FPrep)a[0]; auto R = [](uint8_t *p, size_t n) { Rng r; r.a = (uintptr_t)p; r.b = r.a + n; return r; };
     rHelpV = R(a[1], 0x26); rHelpS = R(a[2], 0x26); rTools = R(a[3], a[4] - a[3] + 0xa1f); rBuild = R(a[5], 0x79e); rPath = R(a[6], 0x519); rImport = R(a[15], 0x293); fType = (FGet)a[8]; fId = (FGet)a[9]; fSpawn = (FSpawn)a[10]; fSpFree = (FSpFree)a[11]; fFree = (FFree)a[12]; rCollapse.a = (uintptr_t)a[13]; rCollapse.b = (uintptr_t)a[14] + 0x5fa; oSimUp = (FBox)v[4];
-    gSetAt = v[0]; gDrawAt = v[3]; if (MH_Initialize() != MH_OK) return false; struct { void *t, *h, **o; } H[] = {{v[0], (void *)hSetV, (void **)&oSetV}, {v[1], (void *)hSetS, (void **)&oSetS}, {v[2], (void *)hClr, (void **)&oClr}, {v[3], (void *)hRender, (void **)&oRender}, {v[5], (void *)hPhy, (void **)&oPhy}, {v[6], (void *)hPhyB, (void **)&oPhyB}, {a[7], (void *)hStep, (void **)&oStep}};
+    if (MH_Initialize() != MH_OK) return false; struct { void *t, *h, **o; } H[] = {{v[0], (void *)hSetV, (void **)&oSetV}, {v[1], (void *)hSetS, (void **)&oSetS}, {v[2], (void *)hClr, (void **)&oClr}, {v[3], (void *)hRender, (void **)&oRender}, {v[5], (void *)hPhy, (void **)&oPhy}, {v[6], (void *)hPhyB, (void **)&oPhyB}, {a[7], (void *)hStep, (void **)&oStep}};
     for (auto &h : H) if (MH_CreateHook(h.t, h.h, h.o) != MH_OK) { MH_Uninitialize(); wlog("world sync off, could not hook"); return false; }
     if (MH_EnableHook(MH_ALL_HOOKS) != MH_OK) { MH_Uninitialize(); wlog("world sync off, could not enable hooks"); return false; }
     hookState = 1; return true;

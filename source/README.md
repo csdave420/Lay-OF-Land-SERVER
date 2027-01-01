@@ -2,7 +2,7 @@
 
 The Mod Kit is in [its own repository](https://github.com/csdave420/LOTLModKit). The file that updates the mod is in [updater](updater).
 
-The code of server version 0.12.1.
+The code of server version 0.12.1. The parts that only the mod needs are from mod 0.12.2.
 
 | File | What it does |
 | --- | --- |
