@@ -2,6 +2,41 @@
 
 Newest version first. Server builds are kept in the [builds](builds) folder and mod builds in the [mod](mod) folder. The Mod Kit is in [its own repository](https://github.com/csdave420/LOTLModKit).
 
+## Mod 0.12.2 (31 December 2026)
+
+Test build. **Furniture, crates and barrels are now really shared.** Everyone who plays together should update.
+
+**Works with:** server 0.12.1 (nothing to change there), UE4SS v4.0.0.
+
+### Fixed
+- **Placed barrels and other furniture never showed up for other players.** This never worked in the real game, although the notes since 0.9.0 said it did. Before the mod touches a thing, it checks that it really is furniture. It compared it with the functions of the world instead of those of furniture, so it turned down every single piece. The tests had the same mistake in them, so they passed.
+- With that, these work for the first time as well: pushing and carrying furniture, damage that everyone sees, large bits that break off, and **barrels that hurt everyone near**.
+- **Leaves stayed on a felled tree for the other players** when somebody's last blow took them off.
+- **Only with the server's own game:** furniture close to a player could hurt that player again and again.
+
+### What the trial in the real game showed
+A test server, one real game and three robot players:
+- A gunpowder barrel placed by hand in the real game appeared for all three others. One placed by another player appeared in the real game, with exactly as many blocks.
+- All 84 kinds of furniture, crates and barrels could be built for another player. On solid ground, nothing fell through it.
+- Pushing worked in both directions. Barrels blew up in both directions, and a player next to one took the full 250 damage.
+- After explosions, damaged pieces and broken-off bits were built again from their description. 45 of 48 had exactly as many blocks. The other three were descriptions of several barrels that blew up at the same moment, which the mod had counted as one.
+- Whole pieces that another player damaged lost exactly the same blocks in the real game, four out of four.
+
+### Not seen in the real game yet
+- The leaves. The trial found a tree, but the game only drops the leaves after blows with an axe, and the robots don't have one.
+- Two real players with this version.
+
+### Good to know
+- **The first time you join with this version**, each player's furniture is added to the shared world. A barrel that only you could see until now appears for the others too. If both of you placed the same thing because it seemed to be missing, there are two of them.
+- A player who still has 0.12.1 or older can join, but sees no shared furniture, and nobody sees theirs.
+- To go back, install mod 0.12.1 with the updater. The saved world has not changed.
+
+### Files
+| File | SHA-256 |
+| --- | --- |
+| [LOTLMultiplayer-0.12.2.zip](mod/0.12.2/LOTLMultiplayer-0.12.2.zip) | `4826acb9e958e0be3365a4c2618d0dc931860bb075a3c697d90ec259573a2516` |
+| [LOTL-Update-0.12.2.zip](mod/0.12.2/LOTL-Update-0.12.2.zip), the updater with this mod in it | `b08bd08ed41fb757926fc4381d0a0e3744b86bc26a1ea081dd1894a869163ee5` |
+
 ## Server 0.12.1 and mod 0.12.1 (30 December 2026)
 
 Test build. Two fixes, both found in a trial with the real game: a test server, the server's own game, and four robot players that walked around, were attacked and threw bombs. The same trial passed after the fixes, **with and without a graphics card**.
@@ -125,6 +160,8 @@ Test build. **Bombs, molotovs and gas bombs now go through the server**, so ever
 
 ## Mod 0.10.0 (29 December 2026)
 
+> **Correction (31 December 2026):** the bits of furniture, and barrels that hurt everyone near, did not work in the real game until mod 0.12.2. See there.
+
 Test build. **Explosions now hurt everyone near, and everyone sees what breaks off furniture.** This has not been tried in the real game yet.
 
 **Works with:** server 0.9.0 (nothing to change there) and UE4SS v4.0.0. Every player needs mod 0.10.0. Players who still have mod 0.9.0 can join, but don't get either of these two changes.
@@ -153,6 +190,8 @@ Test build. **Explosions now hurt everyone near, and everyone sees what breaks o
 | [LOTL-Update-0.10.0.zip](mod/0.10.0/LOTL-Update-0.10.0.zip), the updater with this mod in it | `0d35a23bdd818d97e34f3b35e052af3cae5a36ce8fb3c81a514b7f3f66116ddf` |
 
 ## Server 0.9.0 and mod 0.9.0 (28 December 2026)
+
+> **Correction (31 December 2026):** sharing furniture and barrels did not work in the real game until mod 0.12.2. See there.
 
 Test build. **Furniture, crates, pots and barrels are now shared**, like signs and chests already were. This has not been tried in the real game yet.
 

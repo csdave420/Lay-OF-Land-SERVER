@@ -15,6 +15,7 @@
 //   rest|address of a shape|bit|bit|...      the state of something that is nothing but these bits any more
 //   show|address|state or -|shape or 0|most|address of an effect     let the blocks fly that are there now and missing in that state (-: all of them)
 //   middle|address                           where in the world its middle is
+//   bare|address|address of an effect or 0|most    take the leaves off a felled tree, as the game does it for the player whose blow was the last
 //   free|x|y|z|x|y|z                         is there no ground or wall between these two blocks of the world?
 static const char P64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 static void run_put(std::string &s, uint32_t v) { do { uint32_t k = v & 31; v >>= 5; s += P64[k | (v ? 32 : 0)]; } while (v); }
@@ -31,13 +32,19 @@ static bool cut_read(const std::string &s, const int *n, std::vector<uint8_t> &g
 #include <array>
 typedef void (*FBuild)(void *); static int propGen = 0;
 static const char BUILD_SIG[] = "48 89 5C 24 10 57 48 83 EC 60 0F 10 81 BC 02 00 00 4C 8D 44 24 70 48 8B 01";
+// Furniture is not the same kind of object as the world: it has functions of its own for these two things, found by what they look like
+static uint8_t *gSetAt = nullptr, *gDrawAt = nullptr; static FSetV pSetV = nullptr; static FBox pDraw = nullptr; static int propState = 0;
+static bool prop_find() {
+    if (propState) return propState > 0; propState = -1; gSetAt = find1("40 55 57 41 56 41 57 48 83 EC 38 41 8B E9 45 8B F0 44 8B FA 48 8B F9 3B 91 BC 02 00 00 0F 8C");
+    gDrawAt = find1("40 53 55 56 57 41 56 41 57 48 83 EC 28 8B 42 14 48 8B F1 44 8B 52 04 45 0F B6 F8 44 8B 4A 08 41 FF CA 44 8B 72 0C 41 FF C9 8B 4A 10 41 FF C6"); if (!gSetAt || !gDrawAt) return false; pSetV = (FSetV)gSetAt; pDraw = (FBox)gDrawAt; propState = 1; return true;
+}
 struct Prop { uint8_t *a; int32_t b[6]; int n[3]; };
-static std::string prop_open(uint64_t at_, Prop &p, bool built) {      // is it really one, and does this version of the game work as expected?
-    if (hookState <= 0 || !fType || !gSetAt) return "?this version of the game is not recognised"; uint8_t *t0, *t1, *f, **vt; text_range(t0, t1); p.a = (uint8_t *)(uintptr_t)at_;
+static std::string prop_open(uint64_t at_, Prop &p, bool built, double most = 3e6) {      // is it really one, and does this version of the game work as expected?
+    if (hookState <= 0 || !fType || !prop_find()) return "?this version of the game is not recognised"; uint8_t *t0, *t1, *f, **vt; text_range(t0, t1); p.a = (uint8_t *)(uintptr_t)at_;
     if (!peek(at_, &vt, 8) || !peek((uint64_t)(uintptr_t)vt + 0x7a0, &f, 8) || f != gSetAt || !peek((uint64_t)(uintptr_t)vt + 0x758, &f, 8) || f != gDrawAt) return "?that is no block object";
     if (!propGen) { propGen = -1; if (!memcmp((uint8_t *)(void *)fType + 0x72, "\x48\xff\xa0", 3)) { int32_t s; memcpy(&s, (uint8_t *)(void *)fType + 0x75, 4); if (s > 0 && s < 0x1000 && !(s & 7)) propGen = s; } } if (propGen < 0) return "?the look-up of blocks is not recognised";
     if (!built) return ""; uint64_t g, d; if (!peek(at_ + 0x2bc, p.b, 24) || !peek(at_ + 0x2e0, &g, 8) || !peek(at_ + 0x2e8, &d, 8) || g < 0x10000 || d < 0x10000) return "?not built yet";
-    double v = 1; for (int i = 0; i < 3; i++) { p.n[i] = p.b[i + 3] - p.b[i]; if (p.n[i] < 1 || p.n[i] > 512) return "?not built yet"; v *= p.n[i]; } if (v > 3e6) return "?too large"; return "";
+    double v = 1; for (int i = 0; i < 3; i++) { p.n[i] = p.b[i + 3] - p.b[i]; if (p.n[i] < 1 || p.n[i] > 512) return "?not built yet"; v *= p.n[i]; } if (v > most) return "?too large"; return "";
 }
 static std::string prop_look(uint64_t at_) {
     Prop p; std::string e = prop_open(at_, p, true); if (!e.empty()) return e; uint8_t *g = at<uint8_t *>(p.a, 0x2e0), *t0, *t1; FGet was; text_range(t0, t1); memcpy(&was, at<uint8_t *>(g, 0) + propGen, 8); if ((uint8_t *)(void *)was < t0 || (uint8_t *)(void *)was >= t1) return "?its shape can not be read";
@@ -47,7 +54,7 @@ static std::string prop_look(uint64_t at_) {
 }
 static std::string take_out(Prop &p, const std::vector<int> &v, const Box &bx) {
     if (v.empty()) return "ok|0"; int32_t pb[6]; for (int k = 0; k < 3; k++) { pb[k] = bx.b[k] - 1; pb[k + 3] = bx.b[k + 3] + 1; } static const wchar_t NAME[] = L"Multiplayer"; FStr nm{NAME, 12, 12};
-    applying = true; if (fPrep) fPrep(p.a, pb, &nm); for (size_t k = 0; k < v.size(); k += 3) oSetV(p.a, v[k], v[k + 1], v[k + 2], 0, 0); int32_t t[6]; memcpy(t, bx.b, 24); oRender(p.a, t, 1); applying = false; return "ok|" + std::to_string(v.size() / 3);
+    applying = true; if (fPrep) fPrep(p.a, pb, &nm); for (size_t k = 0; k < v.size(); k += 3) pSetV(p.a, v[k], v[k + 1], v[k + 2], 0, 0); int32_t t[6]; memcpy(t, bx.b, 24); pDraw(p.a, t, 1); applying = false; return "ok|" + std::to_string(v.size() / 3);
 }
 static std::string prop_cut(uint64_t at_, const std::string &st) {
     Prop p; std::string e = prop_open(at_, p, true); if (!e.empty()) return e; std::vector<uint8_t> gone; if (!cut_read(st, p.n, gone)) return "?another shape"; if (busy(p.a, p.b)) return "busy";
@@ -111,32 +118,45 @@ static bool crumb_ready() {                    // the names and functions that t
     if (!match(c + 0x7a, pat("4C 8D 44 24 50 89 4C 24 5C 48 8B CE 48 89 5C 24 50 48 8B 10 89 7C 24 58 E8 ?? ?? ?? ?? 49 8B 1E 48 8D 15")) || !match(c + 0xd3, pat("48 8B 06 33 D2 48 8B CE FF 90 A8 02 00 00"))) return false; crumbState = 1; return true;
 }
 static const void *text_at(uint8_t *lea) { int32_t d; memcpy(&d, lea + 3, 4); return lea + 7 + d; }
+static std::string effect(uint64_t fx, bool flying, std::vector<double> &pos, std::vector<uint8_t> &types, std::vector<uint8_t> &ids) {
+    if (!crumb_ready()) return "?that effect is not recognised"; uint8_t *c = crumbAt + 0x11d, *x = (uint8_t *)(uintptr_t)fx, **vt; uint8_t *ta, *tb; text_range(ta, tb); if (fx < 0x10000 || !peek(fx, &vt, 8)) return "?no effect"; typedef void (*FBool)(void *, uint64_t, U8); typedef void (*FGo)(void *, U8); FBool flag; FGo go; if (!peek((uint64_t)(uintptr_t)vt + 0xa68, &flag, 8) || !peek((uint64_t)(uintptr_t)vt + 0x2a8, &go, 8) || (uint8_t *)(void *)flag < ta || (uint8_t *)(void *)flag >= tb || (uint8_t *)(void *)go < ta || (uint8_t *)(void *)go >= tb) return "?no effect";
+    FNameOf nm = (FNameOf)jump_to(c + 0x28); FSetArr vec = (FSetArr)jump_to(c + 0x56), byt = (FSetArr)jump_to(c + 0x92); if (!nm || !vec || !byt) return "?no effect"; int cnt = (int)types.size(); Arr a1{pos.data(), cnt, cnt}, a2{types.data(), cnt, cnt}, a3{ids.data(), cnt, cnt}; uint64_t f;
+    if (flying) { nm(&f, text_at(c + 0x0c)); flag(x, f, 1); } nm(&f, text_at(c + 0x39)); vec(x, f, &a1); nm(&f, text_at(c + 0x5e)); byt(x, f, &a2); nm(&f, text_at(c + 0x9a)); byt(x, f, &a3); go(x, 0); return "ok|" + std::to_string(cnt);
+}
 static std::string bits_show(uint64_t at_, const std::string &st, uint64_t shape, int most, uint64_t fx) {
     Prop p; std::string e = prop_open(at_, p, true); if (!e.empty()) return e; if (!crumb_ready()) return "?that effect is not recognised"; std::vector<uint8_t> gone; int o[3] = {0}, q[3], n[3]; memcpy(n, p.n, sizeof n); bool all = st == "-";
     if (!all) { if (shape) { if (!bit_where(p, o) || !peek(shape + 0xa8, n, 12) || !bit_read(st, n, q, gone)) return "?another shape"; } else if (!cut_read(st, n, gone)) return "?another shape"; }
     std::vector<std::array<int, 3>> v; for (int c = 0; c < p.n[2]; c++) for (int b = 0; b < p.n[1]; b++) for (int a = 0; a < p.n[0]; a++) { int x = o[0] + a, y = o[1] + b, z = o[2] + c; if (!all && (x >= n[0] || y >= n[1] || z >= n[2] || !gone[((size_t)z * n[1] + y) * n[0] + x])) continue; if (fType(p.a, p.b[0] + a, p.b[1] + b, p.b[2] + c)) v.push_back({p.b[0] + a, p.b[1] + b, p.b[2] + c}); }
     if (v.empty()) return "ok|0"; std::vector<double> pos; std::vector<uint8_t> types, ids; size_t step = std::max<size_t>(1, (v.size() + most - 1) / most); for (size_t i = 0; i < v.size(); i += step) { for (int k : v[i]) pos.push_back(k); types.push_back(fType(p.a, v[i][0], v[i][1], v[i][2])); ids.push_back(fId(p.a, v[i][0], v[i][1], v[i][2])); }
-    uint8_t *c = crumbAt + 0x11d, *x = (uint8_t *)(uintptr_t)fx, **vt; uint8_t *ta, *tb; text_range(ta, tb); if (fx < 0x10000 || !peek(fx, &vt, 8)) return "?no effect"; typedef void (*FBool)(void *, uint64_t, U8); typedef void (*FGo)(void *, U8); FBool flag; FGo go; if (!peek((uint64_t)(uintptr_t)vt + 0xa68, &flag, 8) || !peek((uint64_t)(uintptr_t)vt + 0x2a8, &go, 8) || (uint8_t *)(void *)flag < ta || (uint8_t *)(void *)flag >= tb || (uint8_t *)(void *)go < ta || (uint8_t *)(void *)go >= tb) return "?no effect";
-    FNameOf nm = (FNameOf)jump_to(c + 0x28); FSetArr vec = (FSetArr)jump_to(c + 0x56), byt = (FSetArr)jump_to(c + 0x92); if (!nm || !vec || !byt) return "?no effect"; int cnt = (int)types.size(); Arr a1{pos.data(), cnt, cnt}, a2{types.data(), cnt, cnt}, a3{ids.data(), cnt, cnt}; uint64_t f;
-    nm(&f, text_at(c + 0x0c)); flag(x, f, 1); nm(&f, text_at(c + 0x39)); vec(x, f, &a1); nm(&f, text_at(c + 0x5e)); byt(x, f, &a2); nm(&f, text_at(c + 0x9a)); byt(x, f, &a3); go(x, 0); return "ok|" + std::to_string(cnt);
+    return effect(fx, true, pos, types, ids);
+}
+static bool place_of(const Prop &p, double *t) { uint64_t r; return peek((uint64_t)(uintptr_t)p.a + 0x1b8, &r, 8) && r >= 0x10000 && peek(r + 0x1f0, t, 96); }      // turned, where, how large
+static void to_world(const double *t, const double *b, double *o) {      // b: in blocks, inside the object
+    double v[3], c[3], u[3]; for (int i = 0; i < 3; i++) v[i] = b[i] * 10.0 * t[8 + i]; auto cross = [](const double *a, const double *b, double *o) { o[0] = a[1] * b[2] - a[2] * b[1]; o[1] = a[2] * b[0] - a[0] * b[2]; o[2] = a[0] * b[1] - a[1] * b[0]; }; cross(t, v, c); for (int i = 0; i < 3; i++) c[i] *= 2; cross(t, c, u);
+    for (int i = 0; i < 3; i++) o[i] = t[4 + i] + v[i] + t[3] * c[i] + u[i];
+}
+static std::string tree_bare(uint64_t at_, uint64_t fx, int most) {
+    Prop p; std::string e = prop_open(at_, p, true, 1.4e8); if (!e.empty()) return e; static uint8_t *leafAt = nullptr; static bool looked = false; if (!looked) { looked = true; leafAt = find1("80 FA 3C 77 10 48 B9 10 00 40 00 00 00 00 10 48 0F A3 D1 72 08 80 FA 5C 74 03 32 C0 C3 B0 01 C3"); } if (!leafAt) return "?leaves are not recognised";
+    if (busy(p.a, p.b)) return "busy"; U8 (*leaf)(void *, uint32_t) = (U8 (*)(void *, uint32_t))leafAt; std::vector<int> v; Box bx; for (int x = p.b[0]; x < p.b[3]; x++) for (int y = p.b[1]; y < p.b[4]; y++) for (int z = p.b[2]; z < p.b[5]; z++) if (fType(p.a, x, y, z) == 1 && leaf(nullptr, (uint8_t)fId(p.a, x, y, z))) { v.push_back(x); v.push_back(y); v.push_back(z); bx.add(x, y, z); }
+    double t[12]; if (!v.empty() && fx && place_of(p, t)) { std::vector<double> pos; std::vector<uint8_t> types, ids; size_t step = std::max<size_t>(1, (v.size() / 3 + most - 1) / most) * 3; for (size_t i = 0; i < v.size(); i += step) { double b[3] = {(double)v[i], (double)v[i + 1], (double)v[i + 2]}, o[3]; to_world(t, b, o); for (double d : o) pos.push_back(d); types.push_back(1); ids.push_back(fId(p.a, v[i], v[i + 1], v[i + 2])); } effect(fx, false, pos, types, ids); }
+    return take_out(p, v, bx);
 }
 static std::string prop_middle(uint64_t at_) {
-    Prop p; std::string e = prop_open(at_, p, true); if (!e.empty()) return e; uint64_t r; double t[12]; if (!peek(at_ + 0x1b8, &r, 8) || r < 0x10000 || !peek(r + 0x1f0, t, 96)) return "?no place"; double v[3], c[3], u[3]; for (int i = 0; i < 3; i++) v[i] = (p.b[i] + p.b[i + 3]) * 5.0 * t[8 + i];
-    auto cross = [](const double *a, const double *b, double *o) { o[0] = a[1] * b[2] - a[2] * b[1]; o[1] = a[2] * b[0] - a[0] * b[2]; o[2] = a[0] * b[1] - a[1] * b[0]; }; cross(t, v, c); for (int i = 0; i < 3; i++) c[i] *= 2; cross(t, c, u);
-    char s[120]; snprintf(s, sizeof s, "%.1f|%.1f|%.1f", t[4] + v[0] + t[3] * c[0] + u[0], t[5] + v[1] + t[3] * c[1] + u[1], t[6] + v[2] + t[3] * c[2] + u[2]); return s;
+    Prop p; std::string e = prop_open(at_, p, true); if (!e.empty()) return e; double t[12], b[3], o[3]; if (!place_of(p, t)) return "?no place"; for (int i = 0; i < 3; i++) b[i] = (p.b[i] + p.b[i + 3]) * 0.5; to_world(t, b, o);
+    char s[120]; snprintf(s, sizeof s, "%.1f|%.1f|%.1f", o[0], o[1], o[2]); return s;
 }
 static std::string world_free(const int *a, const int *b) {
     uint8_t *w = gWorld.load(); if (!w || hookState <= 0 || !fType) return "?no world"; double d[3], m = 0; for (int i = 0; i < 3; i++) { d[i] = b[i] - a[i]; m = std::max(m, std::fabs(d[i])); } if (m > 400) return "no"; int n = (int)m * 2, hit = 0;
     for (int i = 1; i < n; i++) { int q[3]; for (int k = 0; k < 3; k++) q[k] = (int)std::floor(a[k] + 0.5 + d[k] * i / n); if (!in_bounds(w, q[0], q[1], q[2])) continue; int t = fType(w, q[0], q[1], q[2]); if ((t == 1 || t == 4) && ++hit > 2) return "no"; } return "yes";      // a single block at the edge does not protect anybody
 }
 static std::string on_question(const std::string &q) {
-    if (q == "ready") return hookState == 0 ? "wait" : hookState < 0 ? "?this version of the game is not recognised" : "ok";
+    if (q == "ready") return hookState == 0 ? "wait" : hookState < 0 || !prop_find() ? "?this version of the game is not recognised" : "ok";
     auto f = cut(q, '|', 4); if (f.size() < 2) return "?"; uint64_t a = strtoull(f[1].c_str(), nullptr, 10), b; if (f[0] == "look") return prop_look(a); if (f[0] == "cut" && f.size() == 3) return prop_cut(a, f[2]);
     if (f[0] == "bit" && f.size() == 3) return bit_find(a, strtoull(f[2].c_str(), nullptr, 10)); if (f[0] == "build" && f.size() == 4) return bit_build(a, strtoull(f[2].c_str(), nullptr, 10), f[3]); if (f[0] == "trim" && f.size() == 4) return bit_trim(a, strtoull(f[2].c_str(), nullptr, 10), f[3]);
     if (f[0] == "rest") return bits_rest(cut(q, '|', 70)); if (f[0] == "middle") return prop_middle(a); if (f[0] == "show") { f = cut(q, '|', 6); return f.size() == 6 ? bits_show(a, f[2], strtoull(f[3].c_str(), nullptr, 10), std::max(1, std::min(atoi(f[4].c_str()), 400)), strtoull(f[5].c_str(), nullptr, 10)) : "?"; }
     if (f[0] == "loose") { Prop p; int o[3]; std::string e = prop_open(a, p, true); if (!e.empty()) return e; if (!nameless(a) || !bit_where(p, o)) return "no"; char b_[90]; snprintf(b_, sizeof b_, "%d.%d.%d|%d.%d.%d", o[0], o[1], o[2], p.n[0], p.n[1], p.n[2]); return b_; }
     if (f[0] == "free") { f = cut(q, '|', 7); if (f.size() != 7) return "?"; int v[6]; for (int i = 0; i < 6; i++) v[i] = atoi(f[1 + i].c_str()); return world_free(v, v + 3); }
-    if (f[0] == "make" && f.size() == 4) { b = strtoull(f[2].c_str(), nullptr, 10); return prop_make(a, b, atoi(f[3].c_str())); } return "?";
+    if (f[0] == "bare" && f.size() == 4) return tree_bare(a, strtoull(f[2].c_str(), nullptr, 10), std::max(1, std::min(atoi(f[3].c_str()), 2000))); if (f[0] == "make" && f.size() == 4) { b = strtoull(f[2].c_str(), nullptr, 10); return prop_make(a, b, atoi(f[3].c_str())); } return "?";
 }
 #else
 static std::string on_question(const std::string &) { return "?only inside the game"; }
