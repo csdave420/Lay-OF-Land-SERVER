@@ -13,8 +13,8 @@ A stand-alone multiplayer server for the game Lay of the Land. This is an unoffi
 | What | Who needs it | Where to get it |
 | --- | --- | --- |
 | Server 0.12.1 | The PC that runs the server | [LOTLServer-0.12.1.zip](https://github.com/csdave420/Lay-OF-Land-SERVER/raw/main/builds/0.12.1/LOTLServer-0.12.1.zip) |
-| Multiplayer mod 0.12.1 | Every player | [LOTLMultiplayer-0.12.1.zip](https://github.com/csdave420/Lay-OF-Land-SERVER/raw/main/mod/0.12.1/LOTLMultiplayer-0.12.1.zip) |
-| Updater with mod 0.12.1 in it | Players who have an older mod | [LOTL-Update-0.12.1.zip](https://github.com/csdave420/Lay-OF-Land-SERVER/raw/main/mod/0.12.1/LOTL-Update-0.12.1.zip) |
+| Multiplayer mod 0.12.2 | Every player | [LOTLMultiplayer-0.12.2.zip](https://github.com/csdave420/Lay-OF-Land-SERVER/raw/main/mod/0.12.2/LOTLMultiplayer-0.12.2.zip) |
+| Updater with mod 0.12.2 in it | Players who have an older mod | [LOTL-Update-0.12.2.zip](https://github.com/csdave420/Lay-OF-Land-SERVER/raw/main/mod/0.12.2/LOTL-Update-0.12.2.zip) |
 | UE4SS v4.0.0, which loads the mod | Every player | [UE4SS_v4.0.0.zip](https://github.com/UE4SS-RE/RE-UE4SS/releases/download/v4.0.0/UE4SS_v4.0.0.zip) from its [official release page](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0) |
 | Lay of the Land | Every player | Your own copy from [Steam](https://store.steampowered.com/app/2776090) |
 | `LayOfTheLand-Win64-Shipping.exe` | The PC that runs the server | Your own copy of the game (see below) |
@@ -34,13 +34,13 @@ Server 0.12.1 is made for the game version built on 22 December 2026. With anoth
 ## Set up each player's PC
 1. Open the game's folder: `steamapps\common\Lay of the Land\LayOfTheLand\Binaries\Win64`.
 2. Extract `UE4SS_v4.0.0.zip` into it. `dwmapi.dll` must end up next to `LayOfTheLand-Win64-Shipping.exe`.
-3. Extract `LOTLMultiplayer-0.12.1.zip` into the same folder and let Windows merge the `ue4ss` folders.
+3. Extract `LOTLMultiplayer-0.12.2.zip` into the same folder and let Windows merge the `ue4ss` folders.
 
 ### Update the mod
 Everyone who plays together needs the same mod version. Someone with an older one can join, but does not share everything with the others. With 0.6.3 or older, dropped items go missing.
 
 1. Close the game.
-2. Extract `LOTL-Update-0.12.1.zip` into a folder and double-click `UPDATE-MOD.bat`. If Windows warns about it, click "More info", then "Run anyway".
+2. Extract `LOTL-Update-0.12.2.zip` into a folder and double-click `UPDATE-MOD.bat`. If Windows warns about it, click "More info", then "Run anyway".
 
 It finds the game, removes the old mod files and puts the new ones in. Your player key, server link and saved inventories are kept. For later versions, put the new `LOTLMultiplayer-….zip` next to `UPDATE-MOD.bat` and run it again.
 
